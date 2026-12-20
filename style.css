@@ -1,0 +1,927 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Quicksand", sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(135deg, #ffe6f0, #fff6fa, #fce7f3);
+    color: #5b2c43;
+}
+
+/* === الشاشة الأولى: شعار كبير وسط فوق + أزرار أقصى اليسار === */
+.welcome {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 185px 24px 28px 0;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.92) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(244, 143, 186, 0.28) 0%, transparent 50%),
+        linear-gradient(135deg, #ffe6f2 0%, #fff7fb 52%, #f9d2e6 100%);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.welcome.leaving {
+    opacity: 0;
+    transform: scale(0.96);
+}
+
+.welcome-logo-wrap {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: none;
+}
+
+.logo-img {
+    width: clamp(240px, 36vw, 420px);
+    max-height: 165px;
+    object-fit: contain;
+    height: auto;
+    display: block;
+    transform-origin: top center;
+    filter: drop-shadow(0 12px 22px rgba(196, 98, 146, 0.28));
+    animation: logoSwing 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes logoSwing {
+    0% { transform: rotate(-6deg); }
+    100% { transform: rotate(6deg); }
+}
+
+.launcher-shell {
+    width: min(880px, 95vw);
+    display: grid;
+    grid-template-columns: 295px 1fr;
+    gap: 20px;
+    align-items: stretch;
+}
+
+.launcher-sidebar {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2.5px solid #f5b4d2;
+    border-left: none;
+    border-radius: 0 28px 28px 0;
+    padding: 24px 20px;
+    box-shadow: 12px 20px 42px rgba(216, 112, 160, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.launcher-brand {
+    text-align: center;
+}
+
+.cat img {
+    width: 102px;
+    height: 102px;
+    object-fit: contain;
+    margin: 0 auto 8px;
+    display: block;
+}
+
+.cat.laughing img {
+    animation: catBounce 0.65s ease infinite alternate;
+}
+
+@keyframes catBounce {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-10px) scale(1.05); }
+}
+
+.launcher-brand h1 {
+    font-size: 1.38rem;
+}
+
+.launcher-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.menu-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 18px;
+    border-radius: 18px;
+    background: #fff3f8;
+    color: #7c2d54;
+    border: 2px solid #f48fba;
+    box-shadow: none;
+}
+
+.menu-btn.primary-btn {
+    background: #f48fba;
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(244, 143, 186, 0.32);
+}
+
+.menu-btn.is-selected {
+    background: #ffe0ee;
+    border-color: #d95b96;
+}
+
+.launcher-panel {
+    position: relative;
+    display: none;
+    background: rgba(255, 255, 255, 0.93);
+    border: 2.5px solid #f5b4d2;
+    border-radius: 28px;
+    padding: 36px 28px 28px;
+    box-shadow: 0 20px 42px rgba(216, 112, 160, 0.16);
+    align-items: center;
+}
+
+.launcher-panel.is-open {
+    display: flex;
+}
+
+.panel-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 1rem;
+    background: #fff0f6;
+    color: #9e2f64;
+    border: 1.5px solid #f48fba;
+    box-shadow: none;
+}
+
+.panel-close-btn:hover {
+    background: #ffe0ee;
+}
+
+.panel-view {
+    display: none;
+    width: 100%;
+}
+
+.panel-view.active {
+    display: block;
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.panel-desc {
+    color: #7d4963;
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+}
+
+.song-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.song-item {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff9fc;
+    color: #5b2c43;
+    border: 2px solid #f8c6dc;
+    border-radius: 16px;
+    padding: 12px 16px;
+    box-shadow: none;
+}
+
+.song-item.active {
+    background: #ffe4f0;
+    border-color: #e46aa4;
+}
+
+.panel-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.volume-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #7c2d54;
+    margin-top: 12px;
+}
+
+.mini-btn {
+    padding: 8px 14px;
+    font-size: 0.88rem;
+}
+
+.now-playing {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #8f4d6e;
+}
+
+.guide-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+    line-height: 1.6;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 24px;
+    font-weight: 700;
+    font-size: 1rem;
+    background: #f48fba;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(244, 143, 186, 0.35);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: #e879a9;
+}
+
+button:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+/* === شريط التحكم العائم بالموسيقى === */
+.floating-audio-bar {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 35;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid #f48fba;
+    border-radius: 999px;
+    padding: 6px 12px;
+    box-shadow: 0 10px 24px rgba(173, 86, 128, 0.2);
+}
+
+.floating-audio-bar.show {
+    display: flex;
+}
+
+.mini-track-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #7c2d54;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mini-audio-btn {
+    padding: 5px 10px;
+    font-size: 0.85rem;
+    box-shadow: none;
+}
+
+/* === الشاشة الثانية === */
+.screen-two {
+    display: none;
+    min-height: 100vh;
+    place-items: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 25%, #ffffff 0%, #ffe8f3 58%, #f8cde2 100%);
+}
+
+.screen-two.active {
+    display: grid;
+}
+
+.two-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 2.5px solid #f48fba;
+    border-radius: 28px;
+    padding: 36px 32px;
+    text-align: center;
+    max-width: 450px;
+    width: 100%;
+    box-shadow: 0 20px 42px rgba(216, 112, 160, 0.2);
+}
+
+.two-card h2 {
+    margin-bottom: 10px;
+    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+}
+
+.two-card p {
+    margin-bottom: 24px;
+    color: #7c4a63;
+    line-height: 1.6;
+}
+
+/* === الشاشة الثالثة === */
+.screen-three {
+    display: none;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+.screen-three.active {
+    display: block;
+}
+
+.world-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #ffe3f0;
+    background-image:
+        linear-gradient(180deg, rgba(255, 245, 250, 0.22) 0%, rgba(255, 227, 240, 0.08) 55%, rgba(247, 199, 222, 0.28) 100%),
+        url("images/kitty-world.jpg");
+    background-position: center, center 72%;
+    background-size: cover, cover;
+    background-repeat: no-repeat, no-repeat;
+}
+
+/* === انتقال بيت كيتي للحفل === */
+.kitty-house-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+    background:
+        radial-gradient(circle at 50% 24%, rgba(255, 247, 214, 0.95), rgba(255, 214, 236, 0.65) 55%, rgba(169, 102, 152, 0.42) 100%),
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.18) 0px,
+            rgba(255, 255, 255, 0.18) 28px,
+            rgba(244, 143, 186, 0.14) 28px,
+            rgba(244, 143, 186, 0.14) 56px
+        );
+}
+
+.kitty-house-backdrop {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: saturate(1.06) brightness(0.98);
+}
+
+.world-stage.at-kitty-house .kitty-house-layer {
+    display: block;
+    opacity: 1;
+}
+
+.world-stage.house-transition .kitty-house-layer {
+    display: block;
+    animation: houseFlash 0.75s ease;
+}
+
+@keyframes houseFlash {
+    0% { opacity: 0; filter: brightness(1.25); }
+    50% { opacity: 1; filter: brightness(1.12); }
+    100% { opacity: 1; filter: brightness(1); }
+}
+
+/* === سحابة الحوار فوق رأس كيتي === */
+.speech-cloud {
+    position: absolute;
+    bottom: calc(8.5% + clamp(190px, 24vw, 275px));
+    left: 34%;
+    transform: translateX(-50%) translateY(-14px);
+    width: min(430px, 78vw);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2.5px solid #f48fba;
+    border-radius: 28px;
+    padding: 16px 20px 18px;
+    box-shadow: 0 14px 30px rgba(173, 86, 128, 0.18);
+    z-index: 12;
+    opacity: 0;
+    transition:
+        left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        transform 0.45s ease,
+        border-color 0.3s ease;
+}
+
+.speech-cloud::before,
+.speech-cloud::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.speech-cloud::before {
+    bottom: -14px;
+    width: 18px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 2.5px solid #f48fba;
+    border-radius: 50%;
+}
+
+.speech-cloud::after {
+    bottom: -26px;
+    width: 11px;
+    height: 11px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #f48fba;
+    border-radius: 50%;
+}
+
+.speech-cloud.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.speech-cloud.kuromi-speaking {
+    left: 52%;
+    border-color: #9b6bc9;
+    background: rgba(250, 245, 255, 0.97);
+}
+
+.speech-cloud.kuromi-speaking::before,
+.speech-cloud.kuromi-speaking::after {
+    border-color: #9b6bc9;
+}
+
+.speaker-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #d65b94;
+    margin-bottom: 6px;
+}
+
+.speech-cloud.kuromi-speaking .speaker-name {
+    color: #7c4db3;
+}
+
+#dialogueText {
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    line-height: 1.55;
+    min-height: 3.1em;
+    padding-right: 92px;
+}
+
+.skip-btn {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    background: #fff0f6;
+    color: #b84a7c;
+    border: 1.5px solid #f48fba;
+    box-shadow: none;
+}
+
+.skip-btn.next-mode {
+    background: #f48fba;
+    color: #fff;
+    border-color: #f48fba;
+}
+
+.skip-btn.next-mode:hover {
+    background: #e879a9;
+}
+
+/* === كيتي في العالم === */
+.game-kitty-container {
+    position: absolute;
+    bottom: 8.5%;
+    left: 26%;
+    transform: translateX(-50%);
+    z-index: 7;
+    transition: left 3s ease;
+}
+
+.game-kitty-container.walking {
+    left: 34%;
+    animation: kittyWalkBob 0.45s ease-in-out infinite alternate;
+}
+
+.game-kitty-container.arrived {
+    left: 34%;
+}
+
+.game-kitty-container img {
+    width: clamp(140px, 19vw, 220px);
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 16px rgba(145, 65, 105, 0.22));
+}
+
+@keyframes kittyWalkBob {
+    from { transform: translate(-50%, 0); }
+    to { transform: translate(-50%, -10px); }
+}
+
+.game-kitty-container.excited-jump {
+    animation: excitedJump 0.55s ease-in-out 2;
+}
+
+.game-kitty-container.pout-mode {
+    animation: poutShake 0.35s ease-in-out 3;
+}
+
+.game-kitty-container.sad-mode {
+    animation: sadDroop 1.2s ease-in-out;
+}
+
+.game-kitty-container.surprised {
+    animation: surprisedPop 0.5s ease;
+}
+
+@keyframes excitedJump {
+    0%, 100% { transform: translate(-50%, 0) scale(1); }
+    50% { transform: translate(-50%, -28px) scale(1.06); }
+}
+
+@keyframes poutShake {
+    0%, 100% { transform: translate(-50%, 0) rotate(0deg); }
+    25% { transform: translate(-50%, 0) rotate(-4deg); }
+    75% { transform: translate(-50%, 0) rotate(4deg); }
+}
+
+@keyframes sadDroop {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 8px) scale(0.97); }
+}
+
+@keyframes surprisedPop {
+    0% { transform: translate(-50%, 0) scale(0.94); }
+    60% { transform: translate(-50%, -14px) scale(1.08); }
+    100% { transform: translate(-50%, 0) scale(1); }
+}
+
+/* === كورومي === */
+.friend-kitty-container {
+    position: absolute;
+    bottom: 8.5%;
+    right: -240px;
+    left: auto;
+    z-index: 6;
+    opacity: 0;
+    transition:
+        right 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.55s ease,
+        transform 0.6s ease;
+}
+
+.friend-kitty-container img {
+    width: clamp(125px, 17vw, 195px);
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 16px rgba(85, 42, 120, 0.24));
+}
+
+.whisper-bubble {
+    position: absolute;
+    top: -36px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    border: 2px solid #9b6bc9;
+    color: #6b3fa0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+}
+
+.friend-kitty-container.entering {
+    right: calc(100% - 47%);
+    opacity: 1;
+}
+
+.friend-kitty-container.whispering {
+    right: calc(100% - 47%);
+    opacity: 1;
+    animation: whisperLean 0.75s ease-in-out infinite alternate;
+}
+
+.friend-kitty-container.whispering .whisper-bubble {
+    opacity: 1;
+}
+
+.friend-kitty-container.standing {
+    right: calc(100% - 56%);
+    opacity: 1;
+    animation: gentleStand 1.8s ease-in-out infinite alternate;
+}
+
+.friend-kitty-container.leaving {
+    right: -240px;
+    opacity: 0;
+}
+
+@keyframes whisperLean {
+    from { transform: translateY(0) rotate(-3deg); }
+    to { transform: translateY(-4px) rotate(-6deg); }
+}
+
+@keyframes gentleStand {
+    from { transform: translateY(0); }
+    to { transform: translateY(-5px); }
+}
+
+/* === مفاجأة الطاولة والكيكة === */
+.cake-surprise-stage {
+    position: absolute;
+    bottom: 8.5%;
+    left: 56%;
+    transform: translateX(-50%);
+    width: clamp(150px, 18vw, 230px);
+    height: 150px;
+    z-index: 8;
+    pointer-events: none;
+    display: none;
+}
+
+.cake-surprise-stage.active {
+    display: block;
+}
+
+.surprise-table {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 100%;
+    height: 22px;
+    background: linear-gradient(180deg, #ffd4e8, #f48fba);
+    border: 2.5px solid #d96499;
+    border-radius: 12px;
+    transform: translate(-50%, -420px);
+    opacity: 0;
+    box-shadow: 0 10px 18px rgba(158, 75, 115, 0.22);
+}
+
+.surprise-table::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 46px;
+    background: #e879a9;
+    border-radius: 0 0 10px 10px;
+}
+
+.surprise-cake {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    font-size: clamp(46px, 6vw, 72px);
+    line-height: 1;
+    transform: translate(-50%, -460px) scale(0.85);
+    opacity: 0;
+    filter: drop-shadow(0 8px 12px rgba(158, 75, 115, 0.25));
+}
+
+.cake-surprise-stage.table-drop .surprise-table {
+    animation: tableDropAnim 0.75s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.cake-surprise-stage.cake-drop .surprise-cake {
+    animation: cakeDropAnim 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes tableDropAnim {
+    0% { opacity: 0; transform: translate(-50%, -420px); }
+    70% { opacity: 1; transform: translate(-50%, 6px); }
+    100% { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes cakeDropAnim {
+    0% { opacity: 0; transform: translate(-50%, -460px) scale(0.85); }
+    72% { opacity: 1; transform: translate(-50%, 6px) scale(1.06); }
+    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* === الخيارات === */
+.choices-container {
+    position: absolute;
+    bottom: 22%;
+    right: 5%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 340px;
+    z-index: 12;
+}
+
+.choice-btn {
+    background: rgba(255, 255, 255, 0.96);
+    color: #7c2d54;
+    border: 2px solid #f48fba;
+    text-align: left;
+    box-shadow: 0 8px 18px rgba(173, 86, 128, 0.16);
+}
+
+.choice-btn:hover {
+    background: #ffe6f1;
+}
+
+/* === إشعار الرسالة === */
+.mail-notif {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    color: #5b2c43;
+    border: 2px solid #f48fba;
+    border-radius: 20px;
+    padding: 12px 18px;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.mail-notif.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.mail-text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.mail-badge {
+    background: #ec4899;
+    color: #fff;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+}
+
+/* === نافذة الرسالة النهائية === */
+.letter-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(58, 22, 42, 0.55);
+    display: none;
+    place-items: center;
+    padding: 20px;
+    z-index: 30;
+}
+
+.letter-overlay.open {
+    display: grid;
+}
+
+.letter-card {
+    position: relative;
+    background: #fff9fc;
+    border: 3px solid #f48fba;
+    border-radius: 28px;
+    padding: 30px;
+    max-width: 540px;
+    width: 100%;
+    box-shadow: 0 24px 50px rgba(60, 16, 40, 0.3);
+}
+
+.close-letter {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+}
+
+.letter-tag {
+    display: inline-block;
+    background: #fce7f3;
+    color: #be185d;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.letter-body p {
+    line-height: 1.75;
+    margin: 14px 0 18px;
+}
+
+.letter-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.pick-chip {
+    background: #fff;
+    border: 1.5px solid #f8bbd0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.letter-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+/* === القلوب المتطايرة === */
+.heart {
+    position: fixed;
+    bottom: -30px;
+    font-size: 1.5rem;
+    pointer-events: none;
+    z-index: 40;
+    animation: floatHeart 3s linear forwards;
+}
+
+@keyframes floatHeart {
+    0% { transform: translateY(0) scale(0.8); opacity: 1; }
+    100% { transform: translateY(-105vh) scale(1.25); opacity: 0; }
+}
+
+@media (max-width: 768px) {
+    .welcome {
+        padding: 155px 14px 24px;
+        align-items: center;
+    }
+
+    .launcher-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .launcher-sidebar {
+        border-left: 2.5px solid #f5b4d2;
+        border-radius: 28px;
+    }
+
+    .speech-cloud {
+        left: 50%;
+        width: min(360px, 90vw);
+        bottom: calc(8.5% + 165px);
+    }
+
+    .speech-cloud.kuromi-speaking {
+        left: 50%;
+    }
+
+    .cake-surprise-stage {
+        left: 62%;
+        width: 120px;
+    }
+
+    .choices-container {
+        left: 5%;
+        right: 5%;
+        bottom: 18%;
+        max-width: none;
+    }
+}

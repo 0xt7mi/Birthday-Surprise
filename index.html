@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, Joujou!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- الشاشة الأولى: شعار وسط فوق + أزرار أقصى اليسار -->
+    <main class="welcome" id="welcomeScreen">
+        <header class="welcome-logo-wrap">
+            <img src="images/logo.png" alt="Joujou Logo" class="logo-img">
+        </header>
+
+        <div class="launcher-shell">
+            <aside class="launcher-sidebar" aria-label="Main Menu">
+                <div class="launcher-brand">
+                    <div class="cat">
+                        <img src="images/kitty.png" alt="Hello Kitty">
+                    </div>
+                    <h1 id="message">Happy Birthday, Joujou! 💗</h1>
+                </div>
+
+                <nav class="launcher-actions">
+                    <button type="button" class="menu-btn primary-btn" id="surpriseBtn">
+                        ▶ Start Surprise
+                    </button>
+                    <button type="button" class="menu-btn" id="musicMenuBtn" aria-expanded="false">
+                        🎵 Music &amp; Sound
+                    </button>
+                    <button type="button" class="menu-btn" id="guideMenuBtn" aria-expanded="false">
+                        📖 How to Play
+                    </button>
+                </nav>
+            </aside>
+
+            <section class="launcher-panel" id="launcherPanel" aria-live="polite">
+                <button type="button" class="panel-close-btn" id="closePanelBtn" aria-label="Close panel">✕</button>
+
+                <!-- لوحة الصوت والأغاني -->
+                <div class="panel-view" id="musicPanel">
+                    <div class="panel-head">
+                        <h2>Choose a Song 🎀</h2>
+                        <button type="button" class="mini-btn" id="toggleMuteBtn">Mute: OFF</button>
+                    </div>
+                    <p class="panel-desc">Pick a track to play in the background <code></code></p>
+
+                    <div class="song-list" id="songList">
+                        <button type="button" class="song-item active" data-track="0">
+                            <span>🍓 Strawberry Tea Party</span>
+                            <small>Cozy Synth</small>
+                        </button>
+                        <button type="button" class="song-item" data-track="1">
+                            <span>🌙 Kuromi Midnight Waltz</span>
+                            <small>Playful Loop</small>
+                        </button>
+                        <button type="button" class="song-item" data-track="2">
+                            <span>🎂 Joujou's 15th Chime</span>
+                            <small>Music Box</small>
+                        </button>
+                    </div>
+
+                    <div class="panel-controls">
+                        <button type="button" class="mini-btn" id="playPauseSongBtn">Pause Song</button>
+                        <span class="now-playing" id="nowPlayingLabel">Playing: Strawberry Tea Party</span>
+                    </div>
+
+                    <label class="volume-row">
+                        Volume
+                        <input type="range" id="musicVolumeSlider" min="0" max="100" value="100">
+                    </label>
+                </div>
+
+                <!-- لوحة شرح اللعبة -->
+                <div class="panel-view" id="guidePanel">
+                    <h2>How to Play ✨</h2>
+                    <ul class="guide-list">
+                        <li><strong>1. Answer Kitty:</strong> Pick your answers and watch her mood react.</li>
+                        <li><strong>2. Bonus Secret:</strong> Kuromi whispers a secret and asks two extra questions.</li>
+                        <li><strong>3. House Party:</strong> Enter Kitty's house, watch the table &amp; cake drop, then open Joujou's letter.</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- الشاشة الثانية -->
+    <section class="screen-two" id="screenTwo">
+        <div class="two-card">
+            <h2>A Little Adventure Awaits ✨</h2>
+            <p>Hello Kitty is ready to meet you in her world.</p>
+            <button type="button" id="nextBtn">Continue 🎀</button>
+        </div>
+    </section>
+
+    <!-- الشاشة الثالثة -->
+    <section class="screen-three" id="screenThree">
+        <div class="world-stage">
+            <div class="kitty-house-layer" aria-hidden="true">
+                <img src="images/kitty-house.jpg" alt="" class="kitty-house-backdrop" id="kittyHouseBackdrop">
+            </div>
+
+            <div class="speech-cloud" id="dialogueBox">
+                <div class="speaker-name">Hello Kitty 🎀</div>
+                <p id="dialogueText"></p>
+                <button type="button" class="skip-btn" id="skipBtn">Skip</button>
+            </div>
+
+            <div class="game-kitty-container" id="gameKittyContainer">
+                <img src="images/kitty-walk.png" alt="Hello Kitty" id="gameKittyImg">
+            </div>
+
+            <div class="friend-kitty-container" id="friendKittyContainer" aria-hidden="true">
+                <span class="whisper-bubble">psst... 🤫</span>
+                <img src="images/kitty-friend.png" alt="Kuromi" id="friendKittyImg">
+            </div>
+
+            <div class="cake-surprise-stage" id="cakeSurpriseStage" aria-hidden="true">
+                <div class="surprise-table"></div>
+                <div class="surprise-cake">🎂</div>
+            </div>
+
+            <div class="choices-container" id="choicesContainer"></div>
+        </div>
+    </section>
+
+    <!-- شريط التحكم العائم بالموسيقى -->
+    <div class="floating-audio-bar" id="floatingAudioBar" aria-label="Background Music Controls">
+        <span class="mini-track-label" id="miniTrackLabel">Strawberry Tea Party</span>
+        <button type="button" class="mini-audio-btn" id="miniPlayPauseBtn" title="Play / Pause">⏸</button>
+        <button type="button" class="mini-audio-btn" id="miniMuteBtn" title="Mute / Unmute">🔊</button>
+    </div>
+
+    <!-- إشعار الرسالة -->
+    <button type="button" class="mail-notif" id="mailNotif" aria-label="Open birthday letter">
+        <span class="mail-icon">💌</span>
+        <span class="mail-text">
+            <strong>New Message</strong>
+            <small>Birthday Letter for Joujou</small>
+        </span>
+        <span class="mail-badge">1</span>
+    </button>
+
+    <!-- نافذة الرسالة النهائية -->
+    <div class="letter-overlay" id="letterOverlay" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+        <div class="letter-card">
+            <button type="button" class="close-letter" id="closeLetterBtn" aria-label="Close letter">✕</button>
+            <span class="letter-tag">15th Birthday Special 🎀</span>
+            <h2 id="letterTitle">Dear Joujou,</h2>
+            <div class="letter-body">
+                <p>
+                    Happy 15th Birthday! May your new year be full of warmth, laughter, sweet memories,
+                    and everything your heart wishes for. Hello Kitty and Kuromi were so happy to celebrate with you today!
+                </p>
+                <div class="letter-picks" id="letterPicks"></div>
+            </div>
+            <div class="letter-footer">
+                <span>With lots of love 💗</span>
+                <button type="button" id="replayBtn">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
