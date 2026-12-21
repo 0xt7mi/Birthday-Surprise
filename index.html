@@ -10,6 +10,14 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- شاشة تحميل مسبقة لكل صور الموقع -->
+    <div class="preloader-overlay" id="preloaderOverlay" aria-live="polite">
+        <div class="preloader-card">
+            <div class="preloader-spinner" aria-hidden="true"></div>
+            <p class="preloader-text">Loading Joujou's world... <span id="preloaderPercent">0%</span></p>
+        </div>
+    </div>
+
     <!-- الشاشة الأولى: شعار وسط فوق + أزرار أقصى اليسار -->
     <main class="welcome" id="welcomeScreen">
         <header class="welcome-logo-wrap">

@@ -29,6 +29,74 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const joujouAnswers = {};
 
+    // === تحميل مسبق كامل للصور قبل السماح بالاستخدام ===
+    const preloaderOverlay = document.getElementById("preloaderOverlay");
+    const preloaderPercent = document.getElementById("preloaderPercent");
+
+    const EXTRA_PRELOAD_IMAGES = [
+        "images/logo.png",
+        "images/kitty.png",
+        "images/kitty-happy.png",
+        "images/kitty-walk.png",
+        "images/kitty-happy-full.png",
+        "images/kitty-mad.png",
+        "images/kitty-sad.png",
+        "images/kitty-friend.png",
+        "images/kitty-house.jpg"
+    ];
+
+    function preloadAllAssets() {
+        const domImgs = Array.from(document.images).map((img) => img.getAttribute("src")).filter(Boolean);
+        const allSources = Array.from(new Set([...domImgs, ...EXTRA_PRELOAD_IMAGES]));
+
+        let loadedCount = 0;
+        const total = Math.max(1, allSources.length);
+
+        const updateProgress = () => {
+            const pct = Math.min(100, Math.round((loadedCount / total) * 100));
+            if (preloaderPercent) preloaderPercent.textContent = `${pct}%`;
+        };
+
+        const finishPreloader = () => {
+            if (preloaderPercent) preloaderPercent.textContent = "100%";
+            if (!preloaderOverlay) return;
+            preloaderOverlay.classList.add("is-done");
+            setTimeout(() => {
+                preloaderOverlay.remove();
+            }, 500);
+        };
+
+        const imagePromises = allSources.map((src) => new Promise((resolve) => {
+            const img = new Image();
+            const done = () => {
+                loadedCount++;
+                updateProgress();
+                resolve();
+            };
+            img.onload = done;
+            img.onerror = done;
+            img.src = src;
+        }));
+
+        const windowLoadPromise = new Promise((resolve) => {
+            if (document.readyState === "complete") {
+                resolve();
+            } else {
+                window.addEventListener("load", resolve, { once: true });
+            }
+        });
+
+        const safetyTimeout = new Promise((resolve) => setTimeout(resolve, 12000));
+
+        updateProgress();
+        Promise.race([
+            Promise.all([...imagePromises, windowLoadPromise]),
+            safetyTimeout
+        ]).then(finishPreloader);
+    }
+
+    preloadAllAssets();
+
     // === المؤثرات الصوتية (Web Audio API) ===
     let audioCtx = null;
     let isSoundMuted = false;
