@@ -42,7 +42,9 @@ document.addEventListener("DOMContentLoaded", () => {
         "images/kitty-mad.png",
         "images/kitty-sad.png",
         "images/kitty-friend.png",
-        "images/kitty-house.jpg"
+        "images/kitty-house.jpg",
+        "images/birthday-table.png",
+        "images/birthday-cake.png"
     ];
 
     function preloadAllAssets() {
@@ -510,6 +512,27 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 750);
     }
 
+    const surpriseTableImg = document.getElementById("surpriseTableImg");
+    const surpriseCakeImg = document.getElementById("surpriseCakeImg");
+
+    if (cakeSurpriseStage && surpriseTableImg) {
+        surpriseTableImg.addEventListener("load", () => {
+            cakeSurpriseStage.classList.add("has-table-img");
+        });
+        surpriseTableImg.addEventListener("error", () => {
+            cakeSurpriseStage.classList.remove("has-table-img");
+        });
+    }
+
+    if (cakeSurpriseStage && surpriseCakeImg) {
+        surpriseCakeImg.addEventListener("load", () => {
+            cakeSurpriseStage.classList.add("has-cake-img");
+        });
+        surpriseCakeImg.addEventListener("error", () => {
+            cakeSurpriseStage.classList.remove("has-cake-img");
+        });
+    }
+
     function spawnHearts(count = 20) {
         for (let i = 0; i < count; i++) {
             const heart = document.createElement("span");
@@ -576,7 +599,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // === سيناريو الأسئلة مع ردود فعل خاصة لكل خيار ===
     const story = {
         start: {
-            text: "Hiiii Joujou! Pop quiz time 🎀 How old are you turning today?",
+            text: "Let's go 🎀 How old are you turning today?",
             mood: "normal",
             speaker: "Hello Kitty 🎀",
             saveAs: "age",
@@ -1042,8 +1065,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     setKittyMood(choice.reaction.mood || "normal", true);
                     if (choice.reaction.hearts) spawnHearts(choice.reaction.hearts);
 
-                    typeWriter(choice.reaction.text, () => {
-                        reactionTimer = setTimeout(proceed, 650);
+                    // هنا يتوقف بعد رد الفعل ويظهر زر Next ➔ حتى تضغط عليه
+                    typeWriter(choice.reaction.text, null, {
+                        waitForNext: true,
+                        nextLabel: "Next ➔",
+                        onNext: proceed
                     });
                 } else {
                     proceed();
@@ -1073,6 +1099,24 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function playKittyIntroGreeting() {
+        resetSkipButton();
+        if (choicesContainer) choicesContainer.innerHTML = "";
+        applySpeaker("Hello Kitty 🎀");
+        setKittyMood("happy", true);
+        spawnHearts(12);
+
+        const introText = "Hiiii Joujou! Welcome to my little world 🎀 I'm so excited to celebrate your birthday with you... ready for a quick pop quiz?";
+
+        typeWriter(introText, null, {
+            waitForNext: true,
+            nextLabel: "Next ➔",
+            onNext: () => {
+                showNode("start");
+            }
+        });
+    }
+
     function startSceneThree() {
         clearTimeout(reactionTimer);
         resetSkipButton();
@@ -1095,7 +1139,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 gameKittyContainer.classList.add("arrived");
             }
             if (dialogueBox) dialogueBox.classList.add("show", "active");
-            showNode("start");
+            playKittyIntroGreeting();
         }, 600);
     }
 

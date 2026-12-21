@@ -1002,3 +1002,102 @@ button:disabled {
 @keyframes preloaderSpin {
     to { transform: rotate(360deg); }
 }
+/* الكيكة: مخفية حتى cake-drop ثم تنزل وتستقر في وسط سطح الطاولة */
+#cakeSurpriseStage .surprise-cake-img {
+    display: none !important;
+    position: relative !important;
+    width: 132px !important;
+    max-width: 44% !important;
+    height: auto !important;
+    order: 1;
+    z-index: 7;
+    opacity: 0;
+    transform: translateY(-190px) scale(0.92);
+    transition: transform 0.65s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.35s ease;
+    filter: drop-shadow(0 8px 14px rgba(92, 42, 62, 0.25));
+}
+
+/* إظهار ونزول الكيكة لوسط الطاولة */
+#cakeSurpriseStage.has-cake-img.cake-drop .surprise-cake-img,
+#cakeSurpriseStage.cake-drop .surprise-cake-img {
+    display: block !important;
+    opacity: 1;
+    transform: translateY(34px) scale(1);
+}
+
+@media (max-width: 768px) {
+    #cakeSurpriseStage .surprise-cake-img {
+        width: 98px !important;
+    }
+
+    #cakeSurpriseStage.has-cake-img.cake-drop .surprise-cake-img,
+    #cakeSurpriseStage.cake-drop .surprise-cake-img {
+        transform: translateY(26px) scale(1);
+    }
+}
+/* إجبار إخفاء البديل القديم داخل المسرح */
+#cakeSurpriseStage .surprise-table,
+#cakeSurpriseStage .surprise-cake {
+    display: none !important;
+}
+
+/* تثبيت المسرح فوق السجادة */
+#cakeSurpriseStage.cake-surprise-stage {
+    position: absolute !important;
+    left: 58% !important;
+    bottom: 14% !important;
+    top: auto !important;
+    transform: translateX(-50%) !important;
+    width: 300px !important;
+    max-width: 42vw !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 6 !important;
+    pointer-events: none !important;
+}
+
+/* الطاولة */
+#cakeSurpriseStage .surprise-table-img {
+    display: block !important;
+    width: 100% !important;
+    max-width: 280px !important;
+    height: auto !important;
+    order: 2;
+    opacity: 0;
+    transform: translateY(-120px) scale(0.95);
+    transition: transform 0.65s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.35s ease;
+    filter: drop-shadow(0 10px 16px rgba(92, 42, 62, 0.22));
+}
+
+/* الكيكة: تقعد في وسط سطح الطاولة بالضبط */
+#cakeSurpriseStage .surprise-cake-img {
+    display: block !important;
+    position: relative !important;
+    width: 126px !important;
+    max-width: 42% !important;
+    height: auto !important;
+    order: 1;
+    z-index: 8;
+    opacity: 0;
+    transform: translateY(-180px) scale(0.92);
+    transition: transform 0.65s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.35s ease;
+    filter: drop-shadow(0 8px 14px rgba(92, 42, 62, 0.25));
+}
+
+#cakeSurpriseStage.table-drop .surprise-table-img {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+#cakeSurpriseStage.cake-drop .surprise-cake-img {
+    opacity: 1;
+    transform: translate(-12px, 92px) scale(1); /* -12px يسار للنقطة الحمراء، +92px تحت */
+}
+
+@media (max-width: 768px) {
+    #cakeSurpriseStage.cake-drop .surprise-cake-img {
+        transform: translate(-8px, 68px) scale(1);
+    }
+}
