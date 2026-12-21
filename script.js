@@ -122,6 +122,17 @@ document.addEventListener("DOMContentLoaded", () => {
     bgmAudio.loop = true;
     bgmAudio.volume = bgmGainLevel;
 
+    function syncAudioStatusUI(playing, trackTitle = "") {
+        const statusEl = document.getElementById("audioStatus");
+        const textEl = document.getElementById("audioStatusText");
+        if (!statusEl || !textEl) return;
+
+        statusEl.dataset.state = playing ? "playing" : "paused";
+        textEl.textContent = playing
+            ? (trackTitle ? `Playing: ${trackTitle}` : "Music Playing")
+            : "Music Paused";
+    }
+
     function syncAudioUI() {
         const track = TRACKS[currentTrackIdx] || TRACKS[0];
         const statusText = isSoundMuted
@@ -145,6 +156,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (miniMuteBtn) {
             miniMuteBtn.textContent = isSoundMuted ? "🔇" : "🔊";
         }
+
+        syncAudioStatusUI(isSongPlaying && !isSoundMuted, track.title);
     }
 
     function closeLauncherPanel(playSound = true) {
@@ -447,6 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const currentSpeaker = name || "Hello Kitty 🎀";
         if (speakerName) speakerName.textContent = currentSpeaker;
         if (dialogueBox) {
+            dialogueBox.classList.add("show", "active");
             dialogueBox.classList.toggle("kuromi-speaking", currentSpeaker.includes("Kuromi"));
         }
     }
@@ -682,7 +696,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
 
         friend_q1: {
-            text: "Tell me.. You have a boy friend ,Is this real ? 🌸",
+            text: "Tell me.. Do you have a boy friend ? 🌸",
             mood: "happy",
             speaker: "Kuromi 💜",
             friendPose: "stand",
@@ -692,8 +706,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     label: "Kuromi whyyy 😭",
                     next: "friend_q2",
                     reaction: {
-                        text: "Oops! Don't cry, I'm just teasing you! 😭💜",
-                        mood: "sad",
+                        text: "Hhhh. She is a little shy! 😽💜",
+                        mood: "happy",
                         speaker: "Kuromi 💜"
                     }
                 },
@@ -780,6 +794,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function typeWriter(text, callback, options = {}) {
         clearTimeout(typingTimer);
         if (!dialogueText) return;
+        if (dialogueBox) dialogueBox.classList.add("show", "active");
 
         const {
             waitForNext = false,
@@ -845,6 +860,36 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function renderLetterPicks() {
+        if (!letterPicks) return;
+        const labels = {
+            age: "Age",
+            partyStatus: "Party",
+            friendsRemembered: "Friends",
+            partyWish: "Dream Party",
+            boyfriendStatus: "Kuromi's Q1",
+            giftWish: "Gift"
+        };
+
+        letterPicks.innerHTML = "";
+        const entries = Object.entries(joujouAnswers).filter(([, v]) => Boolean(v));
+
+        if (!entries.length) {
+            const chip = document.createElement("span");
+            chip.className = "pick-chip";
+            chip.textContent = "15th Birthday Surprise for Joujou";
+            letterPicks.appendChild(chip);
+            return;
+        }
+
+        entries.forEach(([key, value]) => {
+            const chip = document.createElement("span");
+            chip.className = "pick-chip";
+            chip.textContent = `${labels[key] || key}: ${value}`;
+            letterPicks.appendChild(chip);
+        });
+    }
+
     function showFinalLetterButton() {
         resetSkipButton();
         if (mailNotif) mailNotif.classList.remove("show");
@@ -894,23 +939,104 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function renderLetterPicks() {
-        if (!letterPicks) return;
-        letterPicks.innerHTML = "";
+    function renderChoices(node) {
+        if (!choicesContainer) return;
+        choicesContainer.innerHTML = "";
 
-        const items = [];
-        if (joujouAnswers.age) items.push(`Age: ${joujouAnswers.age}`);
-        if (joujouAnswers.partyStatus) items.push(`Party: ${joujouAnswers.partyStatus}`);
-        if (joujouAnswers.friendsRemembered) items.push(`Friends: ${joujouAnswers.friendsRemembered}`);
-        if (joujouAnswers.partyWish) items.push(`Dream Party: ${joujouAnswers.partyWish}`);
-        if (joujouAnswers.boyfriendStatus) items.push(`Secret: ${joujouAnswers.boyfriendStatus}`);
-        if (joujouAnswers.giftWish) items.push(`Gift Wish: ${joujouAnswers.giftWish}`);
+        (node.choices || []).forEach((choice) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.textContent = choice.label;
 
-        items.forEach((txt) => {
-            const chip = document.createElement("span");
-            chip.className = "pick-chip";
-            chip.textContent = txt;
-            letterPicks.appendChild(chip);
+            btn.addEventListener("click", () => {
+                if (isChoiceLocked) return;
+                isChoiceLocked = true;
+                SFX.click();
+                choicesContainer.innerHTML = "";
+
+                if (node.saveAs) {
+                    joujouAnswers[node.saveAs] = choice.label;
+                }
+
+                clearTimeout(reactionTimer);
+
+                const proceed = () => {
+                    if (choice.next === "end") {
+                        triggerSurpriseLetterNotif();
+                    } else {
+                        showNode(choice.next);
+                    }
+                };
+
+                if (choice.reaction) {
+                    applySpeaker(choice.reaction.speaker || node.speaker);
+                    setKittyMood(choice.reaction.mood || "normal", true);
+                    if (choice.reaction.hearts) spawnHearts(choice.reaction.hearts);
+
+                    typeWriter(choice.reaction.text, () => {
+                        reactionTimer = setTimeout(proceed, 650);
+                    });
+                } else {
+                    proceed();
+                }
+            });
+
+            choicesContainer.appendChild(btn);
+        });
+
+        isChoiceLocked = false;
+    }
+
+    function showNode(nodeKey) {
+        const node = story[nodeKey];
+        if (!node) {
+            triggerSurpriseLetterNotif();
+            return;
+        }
+
+        if (choicesContainer) choicesContainer.innerHTML = "";
+        applySpeaker(node.speaker);
+        setKittyMood(node.mood || "normal", true);
+        if (node.friendPose) setFriendPose(node.friendPose);
+
+        typeWriter(node.text, () => {
+            renderChoices(node);
+        });
+    }
+
+    function startSceneThree() {
+        clearTimeout(reactionTimer);
+        resetSkipButton();
+        resetKittyHouse();
+        resetCakeSurprise();
+        setFriendPose("leave");
+        if (mailNotif) mailNotif.classList.remove("show");
+        if (choicesContainer) choicesContainer.innerHTML = "";
+        Object.keys(joujouAnswers).forEach((k) => delete joujouAnswers[k]);
+
+        if (gameKittyContainer) {
+            gameKittyContainer.classList.remove("arrived");
+            gameKittyContainer.classList.add("walking");
+        }
+        setKittyMood("normal", false);
+
+        setTimeout(() => {
+            if (gameKittyContainer) {
+                gameKittyContainer.classList.remove("walking");
+                gameKittyContainer.classList.add("arrived");
+            }
+            if (dialogueBox) dialogueBox.classList.add("show", "active");
+            showNode("start");
+        }, 600);
+    }
+
+    if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+            SFX.click();
+            if (screenTwo) screenTwo.classList.remove("active");
+            if (screenThree) screenThree.classList.add("active");
+            startSceneThree();
         });
     }
 
@@ -918,8 +1044,8 @@ document.addEventListener("DOMContentLoaded", () => {
         mailNotif.addEventListener("click", () => {
             SFX.letterOpen();
             renderLetterPicks();
+            spawnHearts(14);
             if (letterOverlay) letterOverlay.classList.add("open");
-            spawnHearts(25);
         });
     }
 
@@ -930,146 +1056,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    if (letterOverlay) {
-        letterOverlay.addEventListener("click", (e) => {
-            if (e.target === letterOverlay) {
-                letterOverlay.classList.remove("open");
-            }
-        });
-    }
-
     if (replayBtn) {
         replayBtn.addEventListener("click", () => {
             SFX.click();
-            clearTimeout(reactionTimer);
-            resetSkipButton();
-            resetCakeSurprise();
-            resetKittyHouse();
-            Object.keys(joujouAnswers).forEach((k) => delete joujouAnswers[k]);
-            setFriendPose("leave");
-            applySpeaker("Hello Kitty 🎀");
             if (letterOverlay) letterOverlay.classList.remove("open");
-            if (mailNotif) mailNotif.classList.remove("show");
-            isChoiceLocked = false;
-            showStep("start");
-        });
-    }
-
-    function playReactionAndAdvance(reaction, nextKey) {
-        clearTimeout(reactionTimer);
-        if (choicesContainer) choicesContainer.innerHTML = "";
-
-        applySpeaker(reaction.speaker || "Hello Kitty 🎀");
-        setKittyMood(reaction.mood || "normal", true);
-        if (reaction.hearts) spawnHearts(reaction.hearts);
-
-        const goNext = () => {
-            clearTimeout(reactionTimer);
-            isChoiceLocked = false;
-            if (nextKey === "end") {
-                triggerSurpriseLetterNotif();
-            } else {
-                showStep(nextKey);
-            }
-        };
-
-        typeWriter(reaction.text, null, {
-            waitForNext: true,
-            nextLabel: nextKey === "end" ? "Surprise 🎂" : "Next ➔",
-            onNext: goNext
-        });
-    }
-
-    function showStep(stepKey) {
-        const step = story[stepKey];
-        if (!step || !dialogueText || !choicesContainer) return;
-
-        clearTimeout(reactionTimer);
-        resetSkipButton();
-        if (mailNotif) mailNotif.classList.remove("show");
-
-        applySpeaker(step.speaker || "Hello Kitty 🎀");
-        setKittyMood(step.mood, true);
-
-        if (step.friendPose) {
-            setFriendPose(step.friendPose);
-        }
-
-        choicesContainer.innerHTML = "";
-
-        typeWriter(step.text, () => {
-            step.choices.forEach((choice) => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "choice-btn";
-                btn.textContent = choice.label;
-
-                btn.addEventListener("click", () => {
-                    if (isChoiceLocked) return;
-                    isChoiceLocked = true;
-                    SFX.click();
-
-                    if (step.saveAs) {
-                        joujouAnswers[step.saveAs] = choice.label;
-                    }
-
-                    if (choice.reaction) {
-                        playReactionAndAdvance(choice.reaction, choice.next);
-                    } else if (choice.next === "end") {
-                        triggerSurpriseLetterNotif();
-                    } else {
-                        setTimeout(() => {
-                            isChoiceLocked = false;
-                            showStep(choice.next);
-                        }, 120);
-                    }
-                });
-
-                choicesContainer.appendChild(btn);
-            });
-        });
-    }
-
-    // === الانتقال إلى الشاشة الثالثة ===
-    if (nextBtn) {
-        nextBtn.addEventListener("click", () => {
-            SFX.click();
-            if (screenTwo) {
-                screenTwo.classList.remove("active");
-                screenTwo.style.display = "none";
-            }
-            if (screenThree) {
-                screenThree.classList.add("active");
-            }
-
-            if (gameKittyImg) {
-                attachFallback(gameKittyImg, "images/kitty.png");
-                gameKittyImg.src = MOOD_IMAGES.normal;
-            }
-
-            if (gameKittyContainer) {
-                gameKittyContainer.classList.remove(
-                    "arrived",
-                    "excited-jump",
-                    "surprised",
-                    "pout-mode",
-                    "sad-mode"
-                );
-                void gameKittyContainer.offsetWidth;
-                gameKittyContainer.classList.add("walking");
-            }
-
-            setTimeout(() => {
-                if (gameKittyContainer) {
-                    gameKittyContainer.classList.remove("walking");
-                    gameKittyContainer.classList.add("arrived");
-                }
-                if (dialogueBox) {
-                    dialogueBox.classList.add("show");
-                }
-                isChoiceLocked = false;
-                showStep("start");
-            }, 3200);
+            startSceneThree();
         });
     }
 });

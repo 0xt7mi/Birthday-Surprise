@@ -925,3 +925,35 @@ button:disabled {
         max-width: none;
     }
 }
+/* === انتقال بيت كيتي للحفل === */
+.kitty-house-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+    background:
+        radial-gradient(circle at 50% 25%, rgba(255, 246, 204, 0.85), rgba(255, 214, 236, 0.45) 55%, rgba(164, 96, 148, 0.35) 100%),
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.14) 0px,
+            rgba(255, 255, 255, 0.14) 24px,
+            rgba(244, 143, 186, 0.14) 24px,
+            rgba(244, 143, 186, 0.14) 48px
+        );
+}
+
+.world-stage.at-kitty-house .kitty-house-backdrop {
+    opacity: 1;
+}
+
+.world-stage.house-transition .kitty-house-backdrop {
+    animation: houseFlash 0.75s ease;
+}
+
+@keyframes houseFlash {
+    0% { opacity: 0; filter: brightness(1); }
+    45% { opacity: 1; filter: brightness(1.18); }
+    100% { opacity: 1; filter: brightness(1); }
+}
