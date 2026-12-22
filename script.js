@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const screenTwo = document.getElementById("screenTwo");
 
     const nextBtn = document.getElementById("nextBtn");
+    const backToMenuBtn = document.getElementById("backToMenuBtn");
     const screenThree = document.getElementById("screenThree");
     const worldStage = screenThree ? screenThree.querySelector(".world-stage") : null;
     const kittyHouseBackdrop = document.getElementById("kittyHouseBackdrop");
@@ -1143,6 +1144,48 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 600);
     }
 
+    function returnToMainMenu() {
+        SFX.click();
+        clearTimeout(typingTimer);
+        clearTimeout(jumpTimer);
+        clearTimeout(friendPoseTimer);
+        clearTimeout(reactionTimer);
+        clearTimeout(cakeSurpriseTimer);
+        clearTimeout(finalLetterTimer);
+        clearTimeout(houseTransitionTimer);
+
+        resetSkipButton();
+        resetKittyHouse();
+        resetCakeSurprise();
+        setFriendPose("leave");
+
+        if (choicesContainer) choicesContainer.innerHTML = "";
+        if (mailNotif) mailNotif.classList.remove("show");
+        if (letterOverlay) letterOverlay.classList.remove("open");
+        if (dialogueBox) dialogueBox.classList.remove("show", "active", "kuromi-speaking");
+
+        if (screenThree) screenThree.classList.remove("active");
+        if (screenTwo) screenTwo.classList.remove("active");
+
+        if (welcome) {
+            welcome.style.display = "";
+            welcome.classList.remove("leaving");
+        }
+
+        if (button) button.disabled = false;
+        if (message) message.textContent = "Happy Birthday, Joujou! 💗";
+
+        const kittyImage = welcome ? welcome.querySelector(".cat img") : null;
+        if (kittyImage) {
+            attachFallback(kittyImage, "images/kitty.png");
+            kittyImage.src = "images/kitty.png";
+        }
+        const cat = welcome ? welcome.querySelector(".cat") : null;
+        if (cat) cat.classList.remove("laughing");
+
+        isChoiceLocked = false;
+    }
+
     if (nextBtn) {
         nextBtn.addEventListener("click", () => {
             SFX.click();
@@ -1174,5 +1217,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (letterOverlay) letterOverlay.classList.remove("open");
             startSceneThree();
         });
+    }
+
+    if (backToMenuBtn) {
+        backToMenuBtn.addEventListener("click", returnToMainMenu);
     }
 });
