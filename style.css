@@ -1583,3 +1583,32 @@ button:disabled {
     height: 100%;
     object-fit: contain;
 }
+
+
+/* Prize delivery: the caught capsule rolls out through the lower-left chute. */
+.ball-exit-visual {
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+    filter: drop-shadow(0 4px 5px rgba(120, 60, 100, .25));
+    will-change: transform;
+}
+.ball-exit-visual img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+.gift-claw { transition: left .22s ease, top .42s cubic-bezier(.2,.7,.3,1); }
+.picked-ball-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+.picked-ball { padding: 0; border: 0; background: transparent; }

@@ -574,11 +574,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // === آلة كرات المفاجآت ===
     const surpriseBallMessages = [
-        { color: "pink", emoji: "💗", title: "A little reminder", message: "You make ordinary days feel a little more special. Never forget how appreciated you are!" },
-        { color: "purple", emoji: "💜", title: "A wish for you", message: "May this year bring you new adventures, peaceful days, and beautiful surprises." },
-        { color: "yellow", emoji: "💛", title: "Tiny sunshine", message: "Keep that lovely spark in you. The world needs more of your laughter!" },
-        { color: "blue", emoji: "🩵", title: "Secret mission", message: "Your mission: enjoy today, take lots of cute pictures, and save a piece of cake for Kitty!" },
-        { color: "mint", emoji: "💚", title: "One more thing", message: "You deserve kindness, happiness, and all the little things that make you smile. Happy birthday!" }
+        { color: "pink", emoji: "🫀", title: "A little reminder", message: "لَوْ مَالَ قَلْبِي عَنْ هَوَاكَ نَزَعْتُهُ وَاشْتَرَيْتُ قَلْبًا فِي هَوَاكَ يَذُوبُ." },
+        { color: "purple", emoji: "🌟", title: "A wish for you", message: "فَلَيْتَكَ تَحْلُو وَالْحَيَاةُ مَرِيرَةٌ، وَلَيْتَكَ تَرْضَى وَالْأَنَامُ غِضَابُ." },
+        { color: "yellow", emoji: "👀", title: "Lost in Your Eyes", message: "عَيْنَاكَ بَحْرٌ تَاهَتْ بِهِ سُفُنِي، وَتَزَعْزَعَتْ بِهِ نَبَضَاتُ قَلْبِي وَأَنْفَاسِي." },
+        { color: "blue", emoji: "🦋", title: "Secret mission", message: "باحَ الفُؤادُ بِسرّ كُنت أخفيه فَكيف يُخفَى الهَوى والشٌوقُ يبديهِ." },
+        { color: "mint", emoji: "🌑", title: "One more thing", message: "إِلَى مُحَيَّاكِ ضَوْءُ الْبَدْرِ يَعْتَذِرُ، وَفِي مَحَبَّتِكِ الْعُشَّاقُ قَدْ عُذِرُوا" }
     ];
 
     function showGiftMachine(onComplete, targetContainer = giftMachine, standalone = false) {
@@ -746,7 +746,61 @@ document.addEventListener("DOMContentLoaded", () => {
             countLabel.textContent = `${opened} / ${surpriseBallMessages.length} opened`;
         };
 
-        dropBtn.addEventListener("click", () => {
+        const animateBallToExit = async (target) => {
+            if (!target) return;
+            const art = machine.querySelector(".claw-machine-art");
+            const startRect = target.getBoundingClientRect();
+            const artRect = art.getBoundingClientRect();
+            const clawRect = claw.getBoundingClientRect();
+            const ballSize = Math.max(startRect.width, startRect.height, 34);
+            const visual = document.createElement("div");
+            visual.className = "ball-exit-visual";
+            const image = target.querySelector("img")?.cloneNode(true);
+            if (image) visual.appendChild(image);
+            visual.style.width = `${ballSize}px`;
+            visual.style.height = `${ballSize}px`;
+            visual.style.left = `${startRect.left + (startRect.width-ballSize)/2}px`;
+            visual.style.top = `${startRect.top + (startRect.height-ballSize)/2}px`;
+            document.body.appendChild(visual);
+
+            const physicsIndex = physicsBalls.findIndex(ball => ball.node === target);
+            if (physicsIndex >= 0) physicsBalls.splice(physicsIndex, 1);
+            target.remove();
+
+            let startX = startRect.left + startRect.width/2;
+            let startY = startRect.top + startRect.height/2;
+            const baseX = startX;
+            const baseY = startY;
+            const hookX = clawRect.left + clawRect.width/2;
+            const hookY = clawRect.top + clawRect.height*0.82;
+            const chuteX = artRect.left + artRect.width*0.235;
+            const chuteY = artRect.top + artRect.height*0.885;
+            const exitY = artRect.bottom + Math.max(48, ballSize*1.25);
+            const move = async (x, y, duration, rotate=0, easing="ease-in-out") => {
+                const fromX=startX-baseX, fromY=startY-baseY;
+                const toX=x-baseX, toY=y-baseY;
+                const animation=visual.animate([
+                    { transform:`translate3d(${fromX}px,${fromY}px,0) rotate(0deg)` },
+                    { transform:`translate3d(${toX}px,${toY}px,0) rotate(${rotate}deg)` }
+                ], { duration, easing, fill:"forwards" });
+                await animation.finished;
+                startX=x; startY=y;
+            };
+            try {
+                // Lift with the claw, carry across to the prize chute, then roll out.
+                await move(hookX, hookY+ballSize*.22, 480, 0, "cubic-bezier(.2,.8,.3,1)");
+                claw.classList.remove("claw-lowering");
+                claw.classList.add("claw-lifting");
+                await move(chuteX, chuteY, 620, 150, "cubic-bezier(.35,.05,.55,1)");
+                await move(chuteX-ballSize*.18, exitY, 720, 760, "cubic-bezier(.4,0,.8,1)");
+            } finally {
+                visual.remove();
+                claw.classList.remove("claw-lifting", "claw-lowering");
+                claw.style.top = "3px";
+            }
+        };
+
+        dropBtn.addEventListener("click", async () => {
             if (busy || !remaining.length) return;
             SFX.click();
             busy = true;
@@ -764,61 +818,59 @@ document.addEventListener("DOMContentLoaded", () => {
                 const distance = Math.abs((ballCenter / pile.clientWidth) * 100 - clawPosition);
                 if (distance < nearestDistance) { nearestDistance = distance; target = ball; }
             });
-            const targetIndex = Number(target?.dataset.prizeIndex);
             const selected = remaining.find((ball) => ball.color === target?.dataset.ballColor) || remaining[0];
             const chosen = selected;
 
-            setTimeout(() => {
+            await new Promise(resolve => setTimeout(resolve, 520));
+            if (target) {
+                const windowRect = windowEl.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
+                const grabTop = Math.max(8, targetRect.top + targetRect.height/2 - windowRect.top - 72);
+                claw.style.top = `${grabTop}px`;
                 claw.classList.remove("claw-lowering");
-                claw.classList.add("claw-lifting");
-                if (target) target.classList.add("ball-caught");
-                currentBall = chosen;
+                await new Promise(resolve => setTimeout(resolve, 220));
+                await animateBallToExit(target);
+            }
+            remaining = remaining.filter((ball) => ball !== chosen);
+            currentBall = chosen;
+            claw.classList.remove("claw-lifting", "claw-lowering");
+            const ballImage = `<img class="picked-ball-image" src="images/balls/ball-${currentBall.color}.png" alt="${currentBall.color} surprise ball">`;
+            result.innerHTML = `<button type="button" class="picked-ball ball-${currentBall.color}" id="openPickedBall" aria-label="Open surprise ball">${ballImage}</button><span>Your ball rolled out! Tap it to open!</span>`;
+            result.querySelector("#openPickedBall").addEventListener("click", () => {
+                if (!currentBall || !busy) return;
+                SFX.letterOpen();
+                opened++;
+                updateCount();
+                result.classList.add("ball-opening");
                 setTimeout(() => {
-                    if (target) {
-                        target.remove();
-                        const physicsIndex = physicsBalls.findIndex(ball => ball.node === target);
-                        if (physicsIndex >= 0) physicsBalls.splice(physicsIndex, 1);
+                    result.innerHTML = `<span class="opened-sparkle">✨ ${currentBall.emoji} ✨</span>`;
+                    messageCard.hidden = false;
+                    messageCard.innerHTML = `<strong>${currentBall.title}</strong><p>${currentBall.message}</p>`;
+                    spawnHearts(8);
+                    currentBall = null;
+                    result.classList.remove("ball-opening");
+                    if (remaining.length) {
+                        dropBtn.disabled = false;
+                        leftBtn.disabled = false;
+                        rightBtn.disabled = false;
+                        dropBtn.textContent = "DROP ANOTHER! 💝";
+                        result.insertAdjacentText("beforeend", "  Move the claw for your next surprise!");
+                        busy = false;
+                    } else {
+                        dropBtn.textContent = "ALL PRIZES FOUND! 💗";
+                        const finishBtn = document.createElement("button");
+                        finishBtn.type = "button";
+                        finishBtn.className = "gift-action-btn gift-finish-btn";
+                        finishBtn.textContent = standalone ? "Back to Mini Games 🎮" : "Continue to birthday letter 💌";
+                        finishBtn.addEventListener("click", () => {
+                            machine.classList.remove("is-visible");
+                            machine.hidden = true;
+                            if (onComplete) onComplete();
+                        });
+                        machine.querySelector(".gift-machine-card").appendChild(finishBtn);
                     }
-                    remaining = remaining.filter((ball) => ball !== chosen);
-                    claw.classList.remove("claw-lifting");
-                    result.innerHTML = `<button type="button" class="picked-ball ball-${currentBall.color}" id="openPickedBall" aria-label="Open surprise ball">${currentBall.emoji}</button><span>Tap your ball to open it!</span>`;
-                    result.querySelector("#openPickedBall").addEventListener("click", () => {
-                        if (!currentBall || !busy) return;
-                        SFX.letterOpen();
-                        opened++;
-                        updateCount();
-                        result.classList.add("ball-opening");
-                        setTimeout(() => {
-                            result.innerHTML = `<span class="opened-sparkle">✨ ${currentBall.emoji} ✨</span>`;
-                            messageCard.hidden = false;
-                            messageCard.innerHTML = `<strong>${currentBall.title}</strong><p>${currentBall.message}</p>`;
-                            spawnHearts(8);
-                            currentBall = null;
-                            result.classList.remove("ball-opening");
-                            if (remaining.length) {
-                                dropBtn.disabled = false;
-                                leftBtn.disabled = false;
-                                rightBtn.disabled = false;
-                                dropBtn.textContent = "DROP ANOTHER! 💝";
-                                result.insertAdjacentText("beforeend", "  Move the claw for your next surprise!");
-                                busy = false;
-                            } else {
-                                dropBtn.textContent = "ALL PRIZES FOUND! 💗";
-                                const finishBtn = document.createElement("button");
-                                finishBtn.type = "button";
-                                finishBtn.className = "gift-action-btn gift-finish-btn";
-                                finishBtn.textContent = standalone ? "Back to Mini Games 🎮" : "Continue to birthday letter 💌";
-                                finishBtn.addEventListener("click", () => {
-                                    machine.classList.remove("is-visible");
-                                    machine.hidden = true;
-                                    if (onComplete) onComplete();
-                                });
-                                machine.querySelector(".gift-machine-card").appendChild(finishBtn);
-                            }
-                        }, 420);
-                    });
-                }, 550);
-            }, 650);
+                }, 420);
+            });
         });
     }
     const surpriseTableImg = document.getElementById("surpriseTableImg");
