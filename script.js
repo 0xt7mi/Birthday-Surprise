@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const friendKittyImg = document.getElementById("friendKittyImg");
 
     const cakeSurpriseStage = document.getElementById("cakeSurpriseStage");
+    const giftMachine = document.getElementById("giftMachine");
 
     const mailNotif = document.getElementById("mailNotif");
     const letterOverlay = document.getElementById("letterOverlay");
@@ -163,8 +164,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const closePanelBtn = document.getElementById("closePanelBtn");
     const musicMenuBtn = document.getElementById("musicMenuBtn");
     const guideMenuBtn = document.getElementById("guideMenuBtn");
+    const miniGamesMenuBtn = document.getElementById("miniGamesMenuBtn");
     const musicPanel = document.getElementById("musicPanel");
     const guidePanel = document.getElementById("guidePanel");
+    const miniGamesPanel = document.getElementById("miniGamesPanel");
+    const miniGamesScreen = document.getElementById("miniGamesScreen");
+    const exitArcadeBtn = document.getElementById("exitArcadeBtn");
+    const miniGameHost = document.getElementById("miniGameHost");
+    const arcadeWelcomeScreen = document.getElementById("arcadeWelcomeScreen");
+    const gamesLibrary = document.getElementById("gamesLibrary");
+    const enterArcadeBtn = document.getElementById("enterArcadeBtn");
+    const backToArcadeBtn = document.getElementById("backToArcadeBtn");
+    const giftMachineGameCard = document.getElementById("giftMachineGameCard");
+    const playGiftMachineBtn = document.getElementById("playGiftMachineBtn");
     const toggleMuteBtn = document.getElementById("toggleMuteBtn");
     const playPauseSongBtn = document.getElementById("playPauseSongBtn");
     const musicVolumeSlider = document.getElementById("musicVolumeSlider");
@@ -237,6 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (launcherPanel) launcherPanel.classList.remove("is-open");
         if (musicPanel) musicPanel.classList.remove("active");
         if (guidePanel) guidePanel.classList.remove("active");
+        if (miniGamesPanel) miniGamesPanel.classList.remove("active");
         if (musicMenuBtn) {
             musicMenuBtn.classList.remove("is-selected");
             musicMenuBtn.setAttribute("aria-expanded", "false");
@@ -245,9 +258,22 @@ document.addEventListener("DOMContentLoaded", () => {
             guideMenuBtn.classList.remove("is-selected");
             guideMenuBtn.setAttribute("aria-expanded", "false");
         }
+        if (miniGamesMenuBtn) {
+            miniGamesMenuBtn.classList.remove("is-selected");
+            miniGamesMenuBtn.setAttribute("aria-expanded", "false");
+        }
     }
 
     function switchLauncherTab(tab) {
+        if (tab === "miniGames") {
+            SFX.click();
+            closeLauncherPanel(false);
+            if (miniGamesScreen) miniGamesScreen.hidden = false;
+            if (arcadeWelcomeScreen) arcadeWelcomeScreen.hidden = false;
+            if (gamesLibrary) gamesLibrary.hidden = true;
+            if (miniGameHost) { miniGameHost.hidden = true; miniGameHost.innerHTML = ""; }
+            return;
+        }
         if (activeLauncherTab === tab && launcherPanel && launcherPanel.classList.contains("is-open")) {
             closeLauncherPanel(true);
             return;
@@ -265,6 +291,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (guideMenuBtn) {
             guideMenuBtn.classList.toggle("is-selected", tab === "guide");
             guideMenuBtn.setAttribute("aria-expanded", String(tab === "guide"));
+        }
+        if (miniGamesMenuBtn) {
+            miniGamesMenuBtn.classList.toggle("is-selected", tab === "miniGames");
+            miniGamesMenuBtn.setAttribute("aria-expanded", String(tab === "miniGames"));
         }
     }
 
@@ -324,6 +354,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (musicMenuBtn) musicMenuBtn.addEventListener("click", () => switchLauncherTab("music"));
     if (guideMenuBtn) guideMenuBtn.addEventListener("click", () => switchLauncherTab("guide"));
+    if (miniGamesMenuBtn) miniGamesMenuBtn.addEventListener("click", () => switchLauncherTab("miniGames"));
+    if (exitArcadeBtn) exitArcadeBtn.addEventListener("click", () => {
+        SFX.click();
+        if (miniGamesScreen) miniGamesScreen.hidden = true;
+    });
+    if (enterArcadeBtn) enterArcadeBtn.addEventListener("click", () => {
+        SFX.click();
+        if (arcadeWelcomeScreen) arcadeWelcomeScreen.hidden = true;
+        if (gamesLibrary) gamesLibrary.hidden = false;
+    });
+    if (backToArcadeBtn) backToArcadeBtn.addEventListener("click", () => {
+        SFX.click();
+        if (gamesLibrary) gamesLibrary.hidden = true;
+        if (arcadeWelcomeScreen) arcadeWelcomeScreen.hidden = false;
+    });
+    if (playGiftMachineBtn) {
+        playGiftMachineBtn.addEventListener("click", () => {
+            SFX.click();
+            if (gamesLibrary) gamesLibrary.hidden = true;
+            if (miniGameHost) miniGameHost.hidden = false;
+            showGiftMachine(() => {
+                if (miniGameHost) {
+                    miniGameHost.innerHTML = "";
+                    miniGameHost.hidden = true;
+                }
+                if (gamesLibrary) gamesLibrary.hidden = false;
+            }, miniGameHost, true);
+        });
+    }
     if (closePanelBtn) closePanelBtn.addEventListener("click", () => closeLauncherPanel(true));
 
     if (playPauseSongBtn) playPauseSongBtn.addEventListener("click", togglePlayPauseMusic);
@@ -513,6 +572,255 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 750);
     }
 
+    // === آلة كرات المفاجآت ===
+    const surpriseBallMessages = [
+        { color: "pink", emoji: "💗", title: "A little reminder", message: "You make ordinary days feel a little more special. Never forget how appreciated you are!" },
+        { color: "purple", emoji: "💜", title: "A wish for you", message: "May this year bring you new adventures, peaceful days, and beautiful surprises." },
+        { color: "yellow", emoji: "💛", title: "Tiny sunshine", message: "Keep that lovely spark in you. The world needs more of your laughter!" },
+        { color: "blue", emoji: "🩵", title: "Secret mission", message: "Your mission: enjoy today, take lots of cute pictures, and save a piece of cake for Kitty!" },
+        { color: "mint", emoji: "💚", title: "One more thing", message: "You deserve kindness, happiness, and all the little things that make you smile. Happy birthday!" }
+    ];
+
+    function showGiftMachine(onComplete, targetContainer = giftMachine, standalone = false) {
+        const machine = targetContainer;
+        if (!machine) {
+            if (onComplete) onComplete();
+            return;
+        }
+
+        machine.hidden = false;
+        machine.classList.add("is-visible");
+        machine.innerHTML = `
+            <div class="gift-machine-card">
+                ${standalone ? '<button type="button" class="mini-game-back-btn" id="backToMiniGamesBtn">← Back to games</button>' : ''}
+                <div class="gift-machine-heading">
+                    <span>🎀 Kitty's Surprise Machine 🎀</span>
+                    <small id="giftBallCount">0 / ${surpriseBallMessages.length} opened</small>
+                </div>
+                <p class="gift-machine-hint">Move the claw, line it up with a ball, then press DROP!</p>
+                <div class="claw-machine-art">
+                    <div class="gift-machine-window" id="giftMachineWindow">
+                        <div class="claw-rail"></div>
+                        <div class="gift-claw" id="giftClaw" style="left:50%"><span class="claw-cable"></span><span class="claw-hook"><i></i><b></b></span></div>
+                        <div class="gift-ball-pile" id="giftBallPile">
+                            ${Array.from({length: 15}, (_, i) => {
+                                const prize = i < surpriseBallMessages.length ? surpriseBallMessages[i] : null;
+                                const colors = ["pink", "purple", "yellow", "blue", "mint"];
+                                const color = prize ? prize.color : colors[(i * 3 + 1) % colors.length];
+                                return `<span class="machine-ball ball-${color}${prize ? ' prize-ball' : ' decoy-ball'}" ${prize ? `data-prize-index="${i}" data-ball-color="${color}"` : 'aria-hidden="true"'}><img class="machine-ball-image" src="images/balls/ball-${color}.png" alt="" draggable="false"></span>`;
+                            }).join("")}
+                        </div>
+                    </div>
+                    <img class="claw-machine-body-image" src="images/claw-machine-body.png" alt="Pink claw machine filled with surprise balls" draggable="false">
+                </div>
+                <div class="claw-controls" aria-label="Claw controls">
+                    <button type="button" class="claw-move-btn" id="moveClawLeft" aria-label="Move claw left">◀</button>
+                    <span>MOVE</span>
+                    <button type="button" class="claw-move-btn" id="moveClawRight" aria-label="Move claw right">▶</button>
+                    <button type="button" class="gift-action-btn claw-drop-btn" id="dropClawBtn">DROP! ✨</button>
+                </div>
+                <p class="claw-tip">You can also drag the claw left and right!</p>
+                <div class="gift-ball-result" id="giftBallResult" aria-live="polite"></div>
+                <div class="gift-message-card" id="giftMessageCard" hidden></div>
+            </div>`;
+
+        const dropBtn = machine.querySelector("#dropClawBtn");
+        const claw = machine.querySelector("#giftClaw");
+        const windowEl = machine.querySelector("#giftMachineWindow");
+        const pile = machine.querySelector("#giftBallPile");
+        const result = machine.querySelector("#giftBallResult");
+        const messageCard = machine.querySelector("#giftMessageCard");
+        const countLabel = machine.querySelector("#giftBallCount");
+        const leftBtn = machine.querySelector("#moveClawLeft");
+        const rightBtn = machine.querySelector("#moveClawRight");
+        const backToMiniGamesBtn = machine.querySelector("#backToMiniGamesBtn");
+
+        // Gentle arcade-style ball physics: scattered positions, gravity and soft collisions.
+        const physicsBalls = [];
+        const ballArea = () => ({ width: pile.clientWidth, height: pile.clientHeight });
+        const placeBalls = () => {
+            const { width, height } = ballArea();
+            if (!width || !height) return;
+            physicsBalls.length = 0;
+            const nodes = [...pile.querySelectorAll(".machine-ball")];
+            nodes.forEach((node) => {
+                const size = node.classList.contains("decoy-ball") ? 25 + Math.random() * 7 : 29 + Math.random() * 8;
+                node.style.position = "absolute";
+                node.style.width = `${size}px`;
+                node.style.height = `${size}px`;
+                node.style.fontSize = `${Math.max(13, size * 0.48)}px`;
+                const radius = size / 2;
+                let x = radius + Math.random() * Math.max(1, width - size);
+                let y = height * (0.30 + Math.random() * 0.52);
+                for (let attempt = 0; attempt < 100; attempt++) {
+                    const overlaps = physicsBalls.some(other => Math.hypot(x - other.x, y - other.y) < radius + other.radius + 3);
+                    if (!overlaps) break;
+                    x = radius + Math.random() * Math.max(1, width - size);
+                    y = height * (0.28 + Math.random() * 0.55);
+                }
+                physicsBalls.push({ node, x, y, radius, vx:(Math.random()-.5)*.65, vy:(Math.random()-.5)*.35, phase:Math.random()*Math.PI*2 });
+                node.style.left = `${x-radius}px`;
+                node.style.top = `${y-radius}px`;
+            });
+        };
+        placeBalls();
+        let lastPhysicsTime = 0;
+        const animateBalls = (time) => {
+            if (!pile.isConnected || machine.hidden) return;
+            const { width, height } = ballArea();
+            const dt = Math.min(1.8, (time - (lastPhysicsTime || time)) / 16.67);
+            lastPhysicsTime = time;
+            physicsBalls.forEach(ball => {
+                ball.vy += 0.105 * dt;
+                ball.vx += Math.sin(time / 850 + ball.phase) * 0.003 * dt;
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+                const floor = height - ball.radius - 5;
+                if (ball.y > floor) {
+                    ball.y = floor; ball.vy *= -0.34; ball.vx *= 0.985;
+                    if (Math.abs(ball.vy) < 0.16) ball.vy = 0;
+                }
+                if (ball.x < ball.radius + 4) { ball.x = ball.radius + 4; ball.vx = Math.abs(ball.vx)*.55; }
+                else if (ball.x > width - ball.radius - 4) { ball.x = width - ball.radius - 4; ball.vx = -Math.abs(ball.vx)*.55; }
+            });
+            for (let i=0; i<physicsBalls.length; i++) for (let j=i+1; j<physicsBalls.length; j++) {
+                const a=physicsBalls[i], b=physicsBalls[j], dx=b.x-a.x, dy=b.y-a.y;
+                const distance=Math.hypot(dx,dy)||.001, minDistance=a.radius+b.radius;
+                if (distance < minDistance) {
+                    const nx=dx/distance, ny=dy/distance, overlap=(minDistance-distance)*.5;
+                    a.x-=nx*overlap; a.y-=ny*overlap; b.x+=nx*overlap; b.y+=ny*overlap;
+                    const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+                    if (relative < 0) { const impulse=-relative*.32; a.vx-=impulse*nx; a.vy-=impulse*ny; b.vx+=impulse*nx; b.vy+=impulse*ny; }
+                }
+            }
+            physicsBalls.forEach(ball => { ball.node.style.left=`${ball.x-ball.radius}px`; ball.node.style.top=`${ball.y-ball.radius}px`; });
+            requestAnimationFrame(animateBalls);
+        };
+        requestAnimationFrame(animateBalls);
+
+        if (backToMiniGamesBtn) {
+            backToMiniGamesBtn.addEventListener("click", () => {
+                machine.classList.remove("is-visible");
+                machine.hidden = true;
+                if (onComplete) onComplete();
+            });
+        }
+
+        let remaining = [...surpriseBallMessages];
+        let opened = 0;
+        let busy = false;
+        let clawPosition = 50;
+        let currentBall = null;
+        const setClawPosition = (value) => {
+            clawPosition = Math.max(8, Math.min(92, value));
+            claw.style.left = `${clawPosition}%`;
+        };
+        const moveClaw = (direction) => {
+            if (busy) return;
+            SFX.click();
+            setClawPosition(clawPosition + direction * 9);
+        };
+        leftBtn.addEventListener("click", () => moveClaw(-1));
+        rightBtn.addEventListener("click", () => moveClaw(1));
+
+        let dragging = false;
+        const updateFromPointer = (event) => {
+            const rect = windowEl.getBoundingClientRect();
+            setClawPosition(((event.clientX - rect.left) / rect.width) * 100);
+        };
+        claw.addEventListener("pointerdown", (event) => {
+            if (busy) return;
+            dragging = true;
+            claw.setPointerCapture(event.pointerId);
+            updateFromPointer(event);
+            event.preventDefault();
+        });
+        claw.addEventListener("pointermove", (event) => {
+            if (dragging && !busy) updateFromPointer(event);
+        });
+        const stopDragging = () => { dragging = false; };
+        claw.addEventListener("pointerup", stopDragging);
+        claw.addEventListener("pointercancel", stopDragging);
+
+        const updateCount = () => {
+            countLabel.textContent = `${opened} / ${surpriseBallMessages.length} opened`;
+        };
+
+        dropBtn.addEventListener("click", () => {
+            if (busy || !remaining.length) return;
+            SFX.click();
+            busy = true;
+            dropBtn.disabled = true;
+            leftBtn.disabled = true;
+            rightBtn.disabled = true;
+            claw.classList.add("claw-lowering");
+            result.textContent = "The claw is reaching for a surprise...";
+
+            const prizes = [...pile.querySelectorAll(".prize-ball")];
+            let target = prizes[0];
+            let nearestDistance = Infinity;
+            prizes.forEach((ball) => {
+                const ballCenter = ball.offsetLeft + ball.offsetWidth / 2;
+                const distance = Math.abs((ballCenter / pile.clientWidth) * 100 - clawPosition);
+                if (distance < nearestDistance) { nearestDistance = distance; target = ball; }
+            });
+            const targetIndex = Number(target?.dataset.prizeIndex);
+            const selected = remaining.find((ball) => ball.color === target?.dataset.ballColor) || remaining[0];
+            const chosen = selected;
+
+            setTimeout(() => {
+                claw.classList.remove("claw-lowering");
+                claw.classList.add("claw-lifting");
+                if (target) target.classList.add("ball-caught");
+                currentBall = chosen;
+                setTimeout(() => {
+                    if (target) {
+                        target.remove();
+                        const physicsIndex = physicsBalls.findIndex(ball => ball.node === target);
+                        if (physicsIndex >= 0) physicsBalls.splice(physicsIndex, 1);
+                    }
+                    remaining = remaining.filter((ball) => ball !== chosen);
+                    claw.classList.remove("claw-lifting");
+                    result.innerHTML = `<button type="button" class="picked-ball ball-${currentBall.color}" id="openPickedBall" aria-label="Open surprise ball">${currentBall.emoji}</button><span>Tap your ball to open it!</span>`;
+                    result.querySelector("#openPickedBall").addEventListener("click", () => {
+                        if (!currentBall || !busy) return;
+                        SFX.letterOpen();
+                        opened++;
+                        updateCount();
+                        result.classList.add("ball-opening");
+                        setTimeout(() => {
+                            result.innerHTML = `<span class="opened-sparkle">✨ ${currentBall.emoji} ✨</span>`;
+                            messageCard.hidden = false;
+                            messageCard.innerHTML = `<strong>${currentBall.title}</strong><p>${currentBall.message}</p>`;
+                            spawnHearts(8);
+                            currentBall = null;
+                            result.classList.remove("ball-opening");
+                            if (remaining.length) {
+                                dropBtn.disabled = false;
+                                leftBtn.disabled = false;
+                                rightBtn.disabled = false;
+                                dropBtn.textContent = "DROP ANOTHER! 💝";
+                                result.insertAdjacentText("beforeend", "  Move the claw for your next surprise!");
+                                busy = false;
+                            } else {
+                                dropBtn.textContent = "ALL PRIZES FOUND! 💗";
+                                const finishBtn = document.createElement("button");
+                                finishBtn.type = "button";
+                                finishBtn.className = "gift-action-btn gift-finish-btn";
+                                finishBtn.textContent = standalone ? "Back to Mini Games 🎮" : "Continue to birthday letter 💌";
+                                finishBtn.addEventListener("click", () => {
+                                    machine.classList.remove("is-visible");
+                                    machine.hidden = true;
+                                    if (onComplete) onComplete();
+                                });
+                                machine.querySelector(".gift-machine-card").appendChild(finishBtn);
+                            }
+                        }, 420);
+                    });
+                }, 550);
+            }, 650);
+        });
+    }
     const surpriseTableImg = document.getElementById("surpriseTableImg");
     const surpriseCakeImg = document.getElementById("surpriseCakeImg");
 
@@ -560,6 +868,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // === الشاشة الأولى ===
     if (button) {
         button.addEventListener("click", () => {
+            closeLauncherPanel(false);
             SFX.click();
             if (!isSongPlaying && !isSoundMuted) {
                 startBgmLoop();
@@ -1017,15 +1326,10 @@ document.addEventListener("DOMContentLoaded", () => {
         enterKittyHouse(() => {
             typeWriter("Welcome to my house, Joujou! Watch the table and cake... 🏠🎂", () => {
                 playTableThenCakeSurprise(() => {
-                    clearTimeout(finalLetterTimer);
-                    finalLetterTimer = setTimeout(() => {
-                        typeWriter(
-                            "Whenever you're ready, tap the button below to read your final birthday letter! 💌💗",
-                            () => {
-                                showFinalLetterButton();
-                            }
-                        );
-                    }, 900);
+                    typeWriter(
+                        "I hope you enjoyed the little birthday surprise! Whenever you're ready, open your birthday letter! 💌💗",
+                        () => showFinalLetterButton()
+                    );
                 });
             });
         });
@@ -1123,6 +1427,10 @@ document.addEventListener("DOMContentLoaded", () => {
         resetSkipButton();
         resetKittyHouse();
         resetCakeSurprise();
+        if (giftMachine) { giftMachine.hidden = true; giftMachine.classList.remove("is-visible"); giftMachine.innerHTML = ""; }
+        if (miniGameHost) { miniGameHost.hidden = true; miniGameHost.innerHTML = ""; }
+        if (giftMachineGameCard) giftMachineGameCard.hidden = false;
+        closeLauncherPanel(false);
         setFriendPose("leave");
         if (mailNotif) mailNotif.classList.remove("show");
         if (choicesContainer) choicesContainer.innerHTML = "";
@@ -1157,6 +1465,7 @@ document.addEventListener("DOMContentLoaded", () => {
         resetSkipButton();
         resetKittyHouse();
         resetCakeSurprise();
+        if (giftMachine) { giftMachine.hidden = true; giftMachine.classList.remove("is-visible"); giftMachine.innerHTML = ""; }
         setFriendPose("leave");
 
         if (choicesContainer) choicesContainer.innerHTML = "";

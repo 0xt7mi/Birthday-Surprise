@@ -37,6 +37,9 @@
                     <button type="button" class="menu-btn primary-btn" id="surpriseBtn">
                         ▶ Start Surprise
                     </button>
+                    <button type="button" class="menu-btn" id="miniGamesMenuBtn" aria-expanded="false">
+                        🎮 Mini Games
+                    </button>
                     <button type="button" class="menu-btn" id="musicMenuBtn" aria-expanded="false">
                         🎵 Music &amp; Sound
                     </button>
@@ -92,8 +95,52 @@
                         <li><strong>3. House Party:</strong> Enter Kitty's house, watch the table &amp; cake drop, then open Joujou's letter.</li>
                     </ul>
                 </div>
+
             </section>
         </div>
+
+        <!-- Mini Games now opens as its own full-screen page -->
+        <section class="mini-games-screen" id="miniGamesScreen" aria-label="Mini Games" hidden>
+            <button type="button" class="arcade-exit-btn" id="exitArcadeBtn" aria-label="Return to main menu">✕</button>
+            <div class="mini-games-screen-inner">
+                <div class="mini-games-screen-brand">JO UJOU <span>ARCADE</span></div>
+                <div class="mini-games-screen-content">
+                <div class="mini-games-panel" id="miniGamesPanel">
+                    <section class="arcade-welcome" id="arcadeWelcomeScreen">
+                        <div class="arcade-topline"><span>★ JO UJOU ARCADE ★</span><span class="arcade-live"><i></i> READY</span></div>
+                        <div class="arcade-marquee">
+                            <span class="arcade-pixel-star">✦</span>
+                            <div class="arcade-logo">MINI<br><b>ARCADE</b></div>
+                            <span class="arcade-pixel-star">✦</span>
+                        </div>
+                        <p class="arcade-tagline">A tiny world of games, made with love!</p>
+                        <div class="arcade-deco-row" aria-hidden="true"><span>🎀</span><span>👾</span><span>⭐</span><span>🕹️</span><span>💗</span></div>
+                        <button type="button" class="arcade-start-btn" id="enterArcadeBtn">PLAY <span>▶</span></button>
+                        <small class="arcade-footnote">INSERT YOUR SMILE TO START</small>
+                    </section>
+
+                    <section class="games-library" id="gamesLibrary" hidden>
+                        <div class="games-library-head">
+                            <div><span class="library-kicker">JO UJOU ARCADE / GAMES</span><h2>Choose a Game</h2><p>Pick your next little adventure.</p></div>
+                            <button type="button" class="arcade-home-btn" id="backToArcadeBtn" aria-label="Back to arcade home">⌂</button>
+                        </div>
+                        <div class="games-grid">
+                            <article class="game-tile featured-game" id="giftMachineGameCard">
+                                <div class="game-tile-art gift-art"><span>🎁</span><i>✦</i></div>
+                                <div class="game-tile-copy"><span class="tile-category">LUCKY / SURPRISE</span><h3>Gift Machine</h3><p>Catch a colorful ball and reveal a secret message.</p></div>
+                                <button type="button" class="mini-game-play-btn" id="playGiftMachineBtn">PLAY <span>▶</span></button>
+                            </article>
+                            <article class="game-tile coming-tile"><div class="game-tile-art memory-art"><span>🃏</span></div><div class="game-tile-copy"><span class="tile-category">MEMORY</span><h3>Memory Match</h3><p>Find the matching pairs.</p></div><span class="tile-soon">COMING SOON</span></article>
+                            <article class="game-tile coming-tile"><div class="game-tile-art puzzle-art"><span>🧩</span></div><div class="game-tile-copy"><span class="tile-category">PUZZLE</span><h3>Cute Puzzle</h3><p>Put the picture together.</p></div><span class="tile-soon">COMING SOON</span></article>
+                            <article class="game-tile coming-tile"><div class="game-tile-art cake-art"><span>🎂</span></div><div class="game-tile-copy"><span class="tile-category">CREATIVE</span><h3>Cake Maker</h3><p>Decorate a birthday cake.</p></div><span class="tile-soon">COMING SOON</span></article>
+                        </div>
+                    </section>
+                    <div class="mini-game-host" id="miniGameHost" hidden></div>
+                </div>
+
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- الشاشة الثانية -->
@@ -111,7 +158,7 @@
             <button type="button" class="back-menu-btn" id="backToMenuBtn" aria-label="Back to main menu">
                 ☰ Main Menu
             </button>
-
+            
             <div class="kitty-house-layer" aria-hidden="true">
                 <img src="images/kitty-house.jpg" alt="" class="kitty-house-backdrop" id="kittyHouseBackdrop">
             </div>
@@ -134,7 +181,8 @@
             <div class="cake-surprise-stage" id="cakeSurpriseStage" aria-hidden="true">
                 <img src="images/birthday-table.png" alt="" class="surprise-table-img" id="surpriseTableImg" decoding="async">
                 <img src="images/birthday-cake.png" alt="" class="surprise-cake-img" id="surpriseCakeImg" decoding="async">
-                
+                <div class="surprise-table"></div>
+                <div class="surprise-cake">🎂</div>
             </div>
 
             <div class="choices-container" id="choicesContainer"></div>

@@ -1,0 +1,10 @@
+Joujou Claw Machine — Ball color names
+
+pink   = Pink
+purple = Lavender
+blue   = Sky Blue
+yellow = Pastel Yellow
+mint   = Mint Green
+
+Image folder: images/balls/
+All five images use the same pixel-art capsule design.
