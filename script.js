@@ -177,6 +177,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const backToArcadeBtn = document.getElementById("backToArcadeBtn");
     const giftMachineGameCard = document.getElementById("giftMachineGameCard");
     const playGiftMachineBtn = document.getElementById("playGiftMachineBtn");
+    const playMemoryMatchBtn = document.getElementById("playMemoryMatchBtn");
     const toggleMuteBtn = document.getElementById("toggleMuteBtn");
     const playPauseSongBtn = document.getElementById("playPauseSongBtn");
     const musicVolumeSlider = document.getElementById("musicVolumeSlider");
@@ -369,6 +370,133 @@ document.addEventListener("DOMContentLoaded", () => {
         if (gamesLibrary) gamesLibrary.hidden = true;
         if (arcadeWelcomeScreen) arcadeWelcomeScreen.hidden = false;
     });
+
+    function openMemoryMatch(host, onBack) {
+        if (!host) return;
+
+        const pairs = [
+            { id: "ribbon", src: "images/memory/card-1.png", alt: "Ribbon" },
+            { id: "heart", src: "images/memory/card-2.png", alt: "Heart" },
+            { id: "strawberry", src: "images/memory/card-3.png", alt: "Strawberry" },
+            { id: "moon", src: "images/memory/card-4.png", alt: "Moon" },
+            { id: "cake", src: "images/memory/card-5.png", alt: "Cake" },
+            { id: "kuromi", src: "images/memory/card-6.png", alt: "Kuromi" },
+            { id: "star", src: "images/memory/card-7.png", alt: "Star" },
+            { id: "cherry", src: "images/memory/card-8.png", alt: "Cherry" }
+        ];
+
+        const deck = [...pairs, ...pairs];
+        for (let i = deck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+        let moves = 0;
+        let matchedPairs = 0;
+
+        host.innerHTML = `
+            <div class="gift-machine-card memory-game-card">
+                <button type="button" class="mini-game-back-btn" id="memoryBackBtn">← Back to games</button>
+                <div class="gift-machine-heading">
+                    <span>🃏 Memory Match</span>
+                    <small id="memoryStats">Moves: 0 · 0 / ${pairs.length}</small>
+                </div>
+                <p class="gift-machine-hint">Flip two cards and match all pairs for Joujou!</p>
+                <div class="memory-grid" id="memoryGrid"></div>
+                <div class="memory-actions">
+                    <button type="button" class="gift-action-btn" id="memoryRestartBtn">Restart ↻</button>
+                </div>
+                <div class="gift-message-card" id="memoryWinCard" hidden></div>
+            </div>
+        `;
+
+        const grid = host.querySelector("#memoryGrid");
+        const stats = host.querySelector("#memoryStats");
+        const winCard = host.querySelector("#memoryWinCard");
+        const backBtn = host.querySelector("#memoryBackBtn");
+        const restartBtn = host.querySelector("#memoryRestartBtn");
+
+        const updateStats = () => {
+            stats.textContent = `Moves: ${moves} · ${matchedPairs} / ${pairs.length}`;
+        };
+
+        deck.forEach((item) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "memory-card";
+            card.dataset.cardId = item.id;
+            card.setAttribute("aria-label", "Hidden card");
+            card.innerHTML = `
+                <span class="memory-card-face memory-card-back">
+                    <img src="images/memory/card-back.png" alt="" class="memory-card-back-img" onerror="this.remove(); this.parentElement.textContent='✦';">
+                </span>
+                <span class="memory-card-face memory-card-front">
+                    <img src="${item.src}" alt="${item.alt}" class="memory-card-img" draggable="false">
+                </span>
+            `;
+
+            card.addEventListener("click", () => {
+                if (lockBoard || card === firstCard || card.classList.contains("is-matched")) return;
+
+                SFX.click();
+                card.classList.add("is-flipped");
+
+                if (!firstCard) {
+                    firstCard = card;
+                    return;
+                }
+
+                secondCard = card;
+                moves++;
+                updateStats();
+                lockBoard = true;
+
+                const isMatch = firstCard.dataset.cardId === secondCard.dataset.cardId;
+
+                if (isMatch) {
+                    firstCard.classList.add("is-matched");
+                    secondCard.classList.add("is-matched");
+                    matchedPairs++;
+                    updateStats();
+                    spawnHearts(6);
+
+                    firstCard = null;
+                    secondCard = null;
+                    lockBoard = false;
+
+                    if (matchedPairs === pairs.length) {
+                        SFX.letterOpen();
+                        winCard.hidden = false;
+                        winCard.innerHTML = `<strong>You matched them all! 💗</strong><p>Finished in ${moves} moves.</p>`;
+                    }
+                } else {
+                    setTimeout(() => {
+                        firstCard.classList.remove("is-flipped");
+                        secondCard.classList.remove("is-flipped");
+                        firstCard = null;
+                        secondCard = null;
+                        lockBoard = false;
+                    }, 650);
+                }
+            });
+
+            grid.appendChild(card);
+        });
+
+        restartBtn.addEventListener("click", () => {
+            SFX.click();
+            openMemoryMatch(host, onBack);
+        });
+
+        backBtn.addEventListener("click", () => {
+            SFX.click();
+            if (onBack) onBack();
+        });
+    }
+
     if (playGiftMachineBtn) {
         playGiftMachineBtn.addEventListener("click", () => {
             SFX.click();
@@ -383,6 +511,22 @@ document.addEventListener("DOMContentLoaded", () => {
             }, miniGameHost, true);
         });
     }
+
+    if (playMemoryMatchBtn) {
+        playMemoryMatchBtn.addEventListener("click", () => {
+            SFX.click();
+            if (gamesLibrary) gamesLibrary.hidden = true;
+            if (miniGameHost) miniGameHost.hidden = false;
+            openMemoryMatch(miniGameHost, () => {
+                if (miniGameHost) {
+                    miniGameHost.innerHTML = "";
+                    miniGameHost.hidden = true;
+                }
+                if (gamesLibrary) gamesLibrary.hidden = false;
+            });
+        });
+    }
+
     if (closePanelBtn) closePanelBtn.addEventListener("click", () => closeLauncherPanel(true));
 
     if (playPauseSongBtn) playPauseSongBtn.addEventListener("click", togglePlayPauseMusic);
@@ -635,7 +779,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const rightBtn = machine.querySelector("#moveClawRight");
         const backToMiniGamesBtn = machine.querySelector("#backToMiniGamesBtn");
 
-        // Gentle arcade-style ball physics: scattered positions, gravity and soft collisions.
         const physicsBalls = [];
         const ballArea = () => ({ width: pile.clientWidth, height: pile.clientHeight });
         const placeBalls = () => {
@@ -787,7 +930,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 startX=x; startY=y;
             };
             try {
-                // Lift with the claw, carry across to the prize chute, then roll out.
                 await move(hookX, hookY+ballSize*.22, 480, 0, "cubic-bezier(.2,.8,.3,1)");
                 claw.classList.remove("claw-lowering");
                 claw.classList.add("claw-lifting");
@@ -1422,7 +1564,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     setKittyMood(choice.reaction.mood || "normal", true);
                     if (choice.reaction.hearts) spawnHearts(choice.reaction.hearts);
 
-                    // هنا يتوقف بعد رد الفعل ويظهر زر Next ➔ حتى تضغط عليه
                     typeWriter(choice.reaction.text, null, {
                         waitForNext: true,
                         nextLabel: "Next ➔",
