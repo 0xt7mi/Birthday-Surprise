@@ -376,7 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function openMemoryMatch(host, onBack) {
         if (!host) return;
 
-        const pairs = [
+        const ALL_CARDS = [
             { id: "ribbon", src: "images/memory/card-1.png", alt: "Ribbon" },
             { id: "heart", src: "images/memory/card-2.png", alt: "Heart" },
             { id: "strawberry", src: "images/memory/card-3.png", alt: "Strawberry" },
@@ -384,158 +384,377 @@ document.addEventListener("DOMContentLoaded", () => {
             { id: "cake", src: "images/memory/card-5.png", alt: "Cake" },
             { id: "kuromi", src: "images/memory/card-6.png", alt: "Kuromi" },
             { id: "star", src: "images/memory/card-7.png", alt: "Star" },
-            { id: "cherry", src: "images/memory/card-8.png", alt: "Cherry" }
+            { id: "cherry", src: "images/memory/card-8.png", alt: "Cherry" },
+            { id: "bag", src: "images/memory/card-9.png", alt: "Kitty Bag" },
+            { id: "balloons", src: "images/memory/card-10.png", alt: "Balloons" }
         ];
 
-        const deck = [...pairs, ...pairs];
-        for (let i = deck.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [deck[i], deck[j]] = [deck[j], deck[i]];
-        }
-
-        let firstCard = null;
-        let secondCard = null;
-        let lockBoard = false;
-        let moves = 0;
-        let matchedPairs = 0;
-
-        host.innerHTML = `
-            <div class="gift-machine-card memory-game-card">
-                <button type="button" class="mini-game-back-btn" id="memoryBackBtn">← Back to games</button>
-                <div class="gift-machine-heading">
-                    <span>🃏 Memory Match</span>
-                    <small id="memoryStats">Moves: 0 · 0 / ${pairs.length}</small>
-                </div>
-                <p class="gift-machine-hint">Flip two cards and match all pairs Joujou!</p>
-                <div class="memory-grid" id="memoryGrid"></div>
-                <div class="memory-actions">
-                    <button type="button" class="gift-action-btn" id="memoryRestartBtn">Restart ↻</button>
-                </div>
-                <div class="gift-message-card" id="memoryWinCard" hidden></div>
-            </div>
-        `;
-
-        const grid = host.querySelector("#memoryGrid");
-        const stats = host.querySelector("#memoryStats");
-        const winCard = host.querySelector("#memoryWinCard");
-        const backBtn = host.querySelector("#memoryBackBtn");
-        const restartBtn = host.querySelector("#memoryRestartBtn");
-
-        const updateStats = () => {
-            stats.textContent = `Moves: ${moves} · ${matchedPairs} / ${pairs.length}`;
+        const LEVELS = {
+            easy: { label: "Easy", pairs: 6, cols: 4 },
+            normal: { label: "Normal", pairs: 8, cols: 4 },
+            hard: { label: "Hard", pairs: 10, cols: 5 }
         };
 
-        deck.forEach((item) => {
-            const card = document.createElement("button");
-            card.type = "button";
-            card.className = "memory-card";
-            card.dataset.cardId = item.id;
-            card.setAttribute("aria-label", "Hidden card");
-            card.innerHTML = `
-                <span class="memory-card-face memory-card-back">
-                    <img src="images/memory/card-back.png" alt="" class="memory-card-back-img" onerror="this.remove(); this.parentElement.textContent='✦';">
-                </span>
-                <span class="memory-card-face memory-card-front">
-                    <img src="${item.src}" alt="${item.alt}" class="memory-card-img" draggable="false">
-                </span>
+        const BEST_KEY = "joujou_memory_best_v1";
+
+        const loadBestMap = () => {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
+                return parsed && typeof parsed === "object" ? parsed : {};
+            } catch {
+                return {};
+            }
+        };
+
+        const saveBestForLevel = (levelKey, moves, seconds) => {
+            const map = loadBestMap();
+            const prev = map[levelKey];
+            const isBetter =
+                !prev ||
+                moves < prev.moves ||
+                (moves === prev.moves && seconds < prev.seconds);
+
+            if (isBetter) {
+                map[levelKey] = { moves, seconds };
+                try {
+                    localStorage.setItem(BEST_KEY, JSON.stringify(map));
+                } catch {
+                    // تجاهل أخطاء التخزين
+                }
+            }
+            return isBetter;
+        };
+
+        const formatTime = (totalSec) => {
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        };
+
+        const buildPairsForLevel = (levelKey) => {
+            const cfg = LEVELS[levelKey] || LEVELS.normal;
+            const list = [];
+            for (let i = 0; i < cfg.pairs; i++) {
+                const base = ALL_CARDS[i % ALL_CARDS.length];
+                list.push({
+                    id: `${base.id}_${i}`,
+                    src: base.src,
+                    alt: base.alt
+                });
+            }
+            return list;
+        };
+
+        let currentLevel = "normal";
+        let timerId = null;
+        let streakToastTimer = null;
+
+        const stopTimer = () => {
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+        };
+
+        const renderLevel = (levelKey) => {
+            stopTimer();
+            clearTimeout(streakToastTimer);
+            currentLevel = LEVELS[levelKey] ? levelKey : "normal";
+
+            const cfg = LEVELS[currentLevel];
+            const pairs = buildPairsForLevel(currentLevel);
+            const deck = [...pairs, ...pairs];
+
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            let firstCard = null;
+            let secondCard = null;
+            let lockBoard = false;
+            let moves = 0;
+            let matchedPairs = 0;
+            let streak = 0;
+            let bestStreak = 0;
+            let elapsedSeconds = 0;
+            let timerStarted = false;
+
+            const bestMap = loadBestMap();
+            const savedBest = bestMap[currentLevel];
+            const bestText = savedBest
+                ? `Best: ${savedBest.moves} moves · ${formatTime(savedBest.seconds)}`
+                : "Best: --";
+
+            host.innerHTML = `
+                <div class="gift-machine-card memory-game-card">
+                    <button type="button" class="mini-game-back-btn" id="memoryBackBtn">← Back to games</button>
+                    <div class="gift-machine-heading">
+                        <span>🃏 Memory Match</span>
+                        <small id="memoryBestLabel">${bestText}</small>
+                    </div>
+                    <div class="memory-level-bar" role="group" aria-label="Difficulty levels">
+                        ${Object.entries(LEVELS).map(([key, item]) => `
+                            <button
+                                type="button"
+                                class="memory-level-btn ${key === currentLevel ? "is-active" : ""}"
+                                data-level="${key}"
+                            >${item.label} (${item.pairs})</button>
+                        `).join("")}
+                    </div>
+                    <div class="memory-meta-row">
+                        <span id="memoryStats">Moves: 0 · 0 / ${pairs.length}</span>
+                        <span id="memoryTimer">⏱ 00:00</span>
+                        <span id="memoryStreak">Streak: 0</span>
+                    </div>
+                    <div class="memory-streak-toast" id="memoryStreakToast" aria-live="polite"></div>
+                    <p class="gift-machine-hint">Flip two cards and match all pairs Joujou!</p>
+                    <div class="memory-grid" id="memoryGrid" style="grid-template-columns: repeat(${cfg.cols}, minmax(0, 1fr));"></div>
+                    <div class="memory-actions">
+                        <button type="button" class="gift-action-btn" id="memoryRestartBtn">Restart ↻</button>
+                    </div>
+                    <div class="gift-message-card" id="memoryWinCard" hidden></div>
+                </div>
             `;
 
-            card.addEventListener("click", () => {
-                if (lockBoard || card === firstCard || card.classList.contains("is-matched")) return;
+            const grid = host.querySelector("#memoryGrid");
+            const stats = host.querySelector("#memoryStats");
+            const timerEl = host.querySelector("#memoryTimer");
+            const streakEl = host.querySelector("#memoryStreak");
+            const toastEl = host.querySelector("#memoryStreakToast");
+            const bestLabel = host.querySelector("#memoryBestLabel");
+            const winCard = host.querySelector("#memoryWinCard");
+            const backBtn = host.querySelector("#memoryBackBtn");
+            const restartBtn = host.querySelector("#memoryRestartBtn");
 
-                SFX.click();
-                card.classList.add("is-flipped");
+            const startTimerIfNeeded = () => {
+                if (timerStarted) return;
+                timerStarted = true;
+                timerId = setInterval(() => {
+                    elapsedSeconds++;
+                    if (timerEl) timerEl.textContent = `⏱ ${formatTime(elapsedSeconds)}`;
+                }, 1000);
+            };
 
-                if (!firstCard) {
-                    firstCard = card;
-                    return;
-                }
+            const showStreakMessage = (currentStreak) => {
+                if (!toastEl) return;
+                let msg = "Great! ✨";
+                if (currentStreak >= 4) msg = `Perfect! 🔥 x${currentStreak}`;
+                else if (currentStreak === 3) msg = "Awesome! 💜 x3";
+                else if (currentStreak === 2) msg = "Great! 💗 x2";
 
-                secondCard = card;
-                moves++;
-                updateStats();
-                lockBoard = true;
+                toastEl.textContent = msg;
+                toastEl.classList.remove("is-visible");
+                void toastEl.offsetWidth;
+                toastEl.classList.add("is-visible");
 
-                const isMatch = firstCard.dataset.cardId === secondCard.dataset.cardId;
+                clearTimeout(streakToastTimer);
+                streakToastTimer = setTimeout(() => {
+                    toastEl.classList.remove("is-visible");
+                }, 1100);
+            };
 
-                if (isMatch) {
-                    firstCard.classList.add("is-matched");
-                    secondCard.classList.add("is-matched");
-                    matchedPairs++;
-                    updateStats();
-                    spawnHearts(6);
+            const updateStats = () => {
+                stats.textContent = `Moves: ${moves} · ${matchedPairs} / ${pairs.length}`;
+                streakEl.textContent = streak > 1 ? `Streak: ${streak} 🔥` : `Streak: ${streak}`;
+            };
 
-                    firstCard = null;
-                    secondCard = null;
-                    lockBoard = false;
+            deck.forEach((item) => {
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = "memory-card";
+                card.dataset.cardId = item.id;
+                card.setAttribute("aria-label", "Hidden card");
+                card.innerHTML = `
+                    <span class="memory-card-face memory-card-back">
+                        <img src="images/memory/card-back.png" alt="" class="memory-card-back-img" onerror="this.remove(); this.parentElement.textContent='✦';">
+                    </span>
+                    <span class="memory-card-face memory-card-front">
+                        <img src="${item.src}" alt="${item.alt}" class="memory-card-img" draggable="false">
+                    </span>
+                `;
 
-                    if (matchedPairs === pairs.length) {
-                        SFX.letterOpen();
-                        winCard.hidden = false;
-                        winCard.innerHTML = `<strong>You matched them all! 💗</strong><p>Finished in ${moves} moves.</p>`;
+                card.addEventListener("click", () => {
+                    if (lockBoard || card === firstCard || card.classList.contains("is-matched")) return;
+
+                    startTimerIfNeeded();
+                    SFX.click();
+                    card.classList.add("is-flipped");
+
+                    if (!firstCard) {
+                        firstCard = card;
+                        return;
                     }
-                } else {
-                    setTimeout(() => {
-                        firstCard.classList.remove("is-flipped");
-                        secondCard.classList.remove("is-flipped");
+
+                    secondCard = card;
+                    moves++;
+                    lockBoard = true;
+
+                    const isMatch = firstCard.dataset.cardId === secondCard.dataset.cardId;
+
+                    if (isMatch) {
+                        firstCard.classList.add("is-matched");
+                        secondCard.classList.add("is-matched");
+                        matchedPairs++;
+                        streak++;
+                        if (streak > bestStreak) bestStreak = streak;
+                        updateStats();
+
+                        if (streak >= 2) {
+                            showStreakMessage(streak);
+                        }
+
+                        spawnHearts(streak >= 3 ? 10 : 6);
+
                         firstCard = null;
                         secondCard = null;
                         lockBoard = false;
-                    }, 650);
-                }
+
+                        if (matchedPairs === pairs.length) {
+                            stopTimer();
+                            const isNewRecord = saveBestForLevel(currentLevel, moves, elapsedSeconds);
+                            const updatedBest = loadBestMap()[currentLevel];
+                            if (updatedBest && bestLabel) {
+                                bestLabel.textContent = `Best: ${updatedBest.moves} moves · ${formatTime(updatedBest.seconds)}`;
+                            }
+
+                            SFX.letterOpen();
+                            spawnHearts(14);
+                            winCard.hidden = false;
+                            winCard.innerHTML = `
+                                <strong>${isNewRecord ? "New Record! 🏆💗" : "Perfect Match! 💗"}</strong>
+                                <p>Level: ${cfg.label} · Moves: ${moves} · Time: ${formatTime(elapsedSeconds)} · Best Streak: x${Math.max(1, bestStreak)}</p>
+                            `;
+                        }
+                    } else {
+                        streak = 0;
+                        updateStats();
+                        setTimeout(() => {
+                            firstCard.classList.remove("is-flipped");
+                            secondCard.classList.remove("is-flipped");
+                            firstCard = null;
+                            secondCard = null;
+                            lockBoard = false;
+                        }, 650);
+                    }
+                });
+
+                grid.appendChild(card);
             });
 
-            grid.appendChild(card);
-        });
+            host.querySelectorAll(".memory-level-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const nextLevel = btn.dataset.level;
+                    if (!nextLevel || nextLevel === currentLevel) return;
+                    SFX.click();
+                    renderLevel(nextLevel);
+                });
+            });
 
-        restartBtn.addEventListener("click", () => {
-            SFX.click();
-            openMemoryMatch(host, onBack);
-        });
+            restartBtn.addEventListener("click", () => {
+                SFX.click();
+                renderLevel(currentLevel);
+            });
 
-        backBtn.addEventListener("click", () => {
-            SFX.click();
-            if (onBack) onBack();
-        });
+            backBtn.addEventListener("click", () => {
+                stopTimer();
+                clearTimeout(streakToastTimer);
+                SFX.click();
+                if (onBack) onBack();
+            });
+        };
+
+        renderLevel(currentLevel);
     }
 
-    // === Blocks Puzzle (8x8 مع سحب وإفلات حقيقي + انميشن الإمساك والرقم القياسي) ===
+    // === Blocks Puzzle (8x8 مطوّر: حفظ Best، تدوير، شكل 3x3، كومبو، أنميشن مسح، شاشة نهاية) ===
     function openCutePuzzle(host, onBack) {
         if (!host) return;
 
         const GRID_SIZE = 8;
+        const BEST_STORAGE_KEY = "joujou_blocks_best_v1";
+
         const SHAPES = [
             { name: "dot", color: "pink", cells: [[0, 0]] },
             { name: "h2", color: "purple", cells: [[0, 0], [0, 1]] },
-            { name: "v2", color: "purple", cells: [[0, 0], [1, 0]] },
             { name: "h3", color: "blue", cells: [[0, 0], [0, 1], [0, 2]] },
-            { name: "v3", color: "blue", cells: [[0, 0], [1, 0], [2, 0]] },
+            { name: "h4", color: "mint", cells: [[0, 0], [0, 1], [0, 2], [0, 3]] },
             { name: "sq2", color: "yellow", cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+            { name: "sq3", color: "pink", cells: [
+                [0, 0], [0, 1], [0, 2],
+                [1, 0], [1, 1], [1, 2],
+                [2, 0], [2, 1], [2, 2]
+            ] },
             { name: "L", color: "mint", cells: [[0, 0], [1, 0], [2, 0], [2, 1]] },
-            { name: "J", color: "pink", cells: [[0, 1], [1, 1], [2, 1], [2, 0]] },
-            { name: "T", color: "purple", cells: [[0, 0], [0, 1], [0, 2], [1, 1]] }
+            { name: "J", color: "purple", cells: [[0, 1], [1, 1], [2, 1], [2, 0]] },
+            { name: "T", color: "blue", cells: [[0, 0], [0, 1], [0, 2], [1, 1]] },
+            { name: "Z", color: "yellow", cells: [[0, 0], [0, 1], [1, 1], [1, 2]] }
         ];
 
-        let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-        let tray = [null, null, null];
-        let score = 0;
-        let bestScore = 0;
-        let linesClearedTotal = 0;
-        let isGameOver = false;
-
-        let dragState = null;
-
-        const randomShape = () => SHAPES[Math.floor(Math.random() * SHAPES.length)];
-
-        const refillTrayIfNeeded = () => {
-            if (tray.every((item) => item === null)) {
-                tray = [randomShape(), randomShape(), randomShape()];
+        const loadBestScore = () => {
+            try {
+                const raw = localStorage.getItem(BEST_STORAGE_KEY);
+                const parsed = Number(raw);
+                return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+            } catch {
+                return 0;
             }
         };
 
-        const canPlaceShape = (shape, startR, startC) => {
-            if (!shape) return false;
-            return shape.cells.every(([dr, dc]) => {
+        const saveBestScore = (val) => {
+            try {
+                localStorage.setItem(BEST_STORAGE_KEY, String(val));
+            } catch {
+                // تجاهل أخطاء التخزين
+            }
+        };
+
+        const rotateCells = (cells, times = 1) => {
+            let current = cells.map(([r, c]) => [r, c]);
+            const steps = ((times % 4) + 4) % 4;
+            for (let s = 0; s < steps; s++) {
+                const rotated = current.map(([r, c]) => [c, -r]);
+                const minR = Math.min(...rotated.map(([r]) => r));
+                const minC = Math.min(...rotated.map(([, c]) => c));
+                current = rotated.map(([r, c]) => [r - minR, c - minC]);
+            }
+            return current;
+        };
+
+        const createPiece = () => {
+            const base = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            const rot = Math.floor(Math.random() * 4);
+            return {
+                name: base.name,
+                color: base.color,
+                rotation: rot,
+                cells: rotateCells(base.cells, rot)
+            };
+        };
+
+        let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+        let tray = [null, null, null];
+        let selectedTrayIdx = 0;
+        let score = 0;
+        let bestScore = loadBestScore();
+        let combo = 0;
+        let maxCombo = 0;
+        let linesClearedTotal = 0;
+        let isGameOver = false;
+        let isClearingAnim = false;
+        let dragState = null;
+
+        const refillTrayIfNeeded = () => {
+            if (tray.every((item) => item === null)) {
+                tray = [createPiece(), createPiece(), createPiece()];
+                const firstIdx = tray.findIndex(Boolean);
+                selectedTrayIdx = firstIdx >= 0 ? firstIdx : 0;
+            }
+        };
+
+        const canPlaceCells = (cells, startR, startC) => {
+            if (!cells || !cells.length) return false;
+            return cells.every(([dr, dc]) => {
                 const r = startR + dr;
                 const c = startC + dc;
                 return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE && board[r][c] === null;
@@ -543,12 +762,15 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
         const hasAnyValidMove = () => {
-            const activeShapes = tray.filter(Boolean);
-            if (!activeShapes.length) return true;
-            for (const shape of activeShapes) {
-                for (let r = 0; r < GRID_SIZE; r++) {
-                    for (let c = 0; c < GRID_SIZE; c++) {
-                        if (canPlaceShape(shape, r, c)) return true;
+            const activePieces = tray.filter(Boolean);
+            if (!activePieces.length) return true;
+            for (const piece of activePieces) {
+                for (let rot = 0; rot < 4; rot++) {
+                    const testCells = rotateCells(piece.cells, rot);
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            if (canPlaceCells(testCells, r, c)) return true;
+                        }
                     }
                 }
             }
@@ -560,15 +782,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 <button type="button" class="mini-game-back-btn" id="blocksBackBtn">← Back to games</button>
                 <div class="gift-machine-heading">
                     <span>🧩 Blocks Puzzle</span>
-                    <small id="blocksScore">Score: 0 · Best: 0</small>
+                    <small id="blocksScore">Score: 0 · Best: ${bestScore}</small>
                 </div>
-                <p class="gift-machine-hint" id="blocksHint">Drag a block onto the 8×8 board and release to place it!</p>
+                <div class="blocks-meta-row">
+                    <span class="blocks-combo-badge" id="blocksCombo">Combo: x1</span>
+                    <button type="button" class="mini-game-back-btn blocks-rotate-btn" id="blocksRotateBtn">Rotate ↻ (R)</button>
+                </div>
+                <p class="gift-machine-hint" id="blocksHint">Drag a block onto the 8×8 board. Rotate anytime!</p>
                 <div class="blocks-board" id="blocksBoard" role="grid" aria-label="8 by 8 blocks board"></div>
                 <div class="blocks-tray" id="blocksTray" aria-label="Available blocks"></div>
                 <div class="blocks-actions">
                     <button type="button" class="gift-action-btn" id="blocksRestartBtn">New Board ↻</button>
                 </div>
-                <div class="gift-message-card" id="blocksStatusCard" hidden></div>
+                <div class="blocks-gameover-card" id="blocksGameOverCard" hidden></div>
             </div>
         `;
 
@@ -576,9 +802,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const boardEl = host.querySelector("#blocksBoard");
         const trayEl = host.querySelector("#blocksTray");
         const scoreEl = host.querySelector("#blocksScore");
+        const comboEl = host.querySelector("#blocksCombo");
         const hintEl = host.querySelector("#blocksHint");
-        const statusCard = host.querySelector("#blocksStatusCard");
+        const gameOverCard = host.querySelector("#blocksGameOverCard");
         const backBtn = host.querySelector("#blocksBackBtn");
+        const rotateBtn = host.querySelector("#blocksRotateBtn");
         const restartBtn = host.querySelector("#blocksRestartBtn");
 
         refillTrayIfNeeded();
@@ -589,15 +817,23 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         };
 
-        const getDropCoords = (clientX, clientY, shape) => {
+        const getTouchLiftOffset = (pointerType, maxR, cellSize) => {
+            if (pointerType === "touch" || pointerType === "pen") {
+                return Math.max(48, maxR * cellSize * 0.85);
+            }
+            return maxR * cellSize * 0.45;
+        };
+
+        const getDropCoords = (clientX, clientY, piece, pointerType = "mouse") => {
             const rect = boardEl.getBoundingClientRect();
-            if (!rect.width || !rect.height) return null;
+            if (!rect.width || !rect.height || !piece) return null;
 
             const cellSize = rect.width / GRID_SIZE;
-            const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
-            const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
+            const maxR = Math.max(...piece.cells.map(([r]) => r)) + 1;
+            const maxC = Math.max(...piece.cells.map(([, c]) => c)) + 1;
 
-            const targetY = clientY - (maxR * cellSize * 0.45);
+            const lift = getTouchLiftOffset(pointerType, maxR, cellSize);
+            const targetY = clientY - lift;
             const relX = clientX - rect.left;
             const relY = targetY - rect.top;
 
@@ -605,10 +841,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const startR = Math.round((relY / cellSize) - (maxR / 2));
 
             if (
-                relX < -cellSize ||
-                relX > rect.width + cellSize ||
-                relY < -cellSize ||
-                relY > rect.height + cellSize
+                relX < -cellSize * 1.2 ||
+                relX > rect.width + cellSize * 1.2 ||
+                relY < -cellSize * 1.2 ||
+                relY > rect.height + cellSize * 1.2
             ) {
                 return null;
             }
@@ -616,12 +852,12 @@ document.addEventListener("DOMContentLoaded", () => {
             return { r: startR, c: startC };
         };
 
-        const showPreview = (shape, startR, startC) => {
+        const showPreview = (piece, startR, startC) => {
             clearPreview();
-            if (isGameOver || !shape) return;
-            const valid = canPlaceShape(shape, startR, startC);
+            if (isGameOver || isClearingAnim || !piece) return;
+            const valid = canPlaceCells(piece.cells, startR, startC);
 
-            shape.cells.forEach(([dr, dc]) => {
+            piece.cells.forEach(([dr, dc]) => {
                 const r = startR + dr;
                 const c = startC + dc;
                 if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
@@ -631,19 +867,52 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         };
 
+        const rotatePieceAtIndex = (idx) => {
+            if (isGameOver || isClearingAnim) return;
+            const piece = tray[idx];
+            if (!piece) return;
+            SFX.click();
+            piece.rotation = (piece.rotation + 1) % 4;
+            piece.cells = rotateCells(piece.cells, 1);
+            selectedTrayIdx = idx;
+            renderTray();
+        };
+
+        const showGameOverOverlay = () => {
+            isGameOver = true;
+            SFX.letterOpen();
+            gameOverCard.hidden = false;
+            gameOverCard.innerHTML = `
+                <div class="blocks-gameover-inner">
+                    <h3>Game Over 💗</h3>
+                    <p class="blocks-gameover-stats">
+                        <span>Score: <strong>${score}</strong></span>
+                        <span>Best: <strong>${bestScore}</strong></span>
+                        <span>Max Combo: <strong>x${Math.max(1, maxCombo)}</strong></span>
+                        <span>Lines: <strong>${linesClearedTotal}</strong></span>
+                    </p>
+                    <button type="button" class="gift-action-btn" id="blocksRetryBtn">Play Again ↻</button>
+                </div>
+            `;
+            gameOverCard.querySelector("#blocksRetryBtn")?.addEventListener("click", () => {
+                SFX.click();
+                openCutePuzzle(host, onBack);
+            });
+        };
+
         const placeAt = (trayIdx, startR, startC) => {
-            const shape = tray[trayIdx];
-            if (isGameOver || !shape || !canPlaceShape(shape, startR, startC)) {
+            const piece = tray[trayIdx];
+            if (isGameOver || isClearingAnim || !piece || !canPlaceCells(piece.cells, startR, startC)) {
                 playTone(220, 0.12, "sawtooth", 0.05);
                 return;
             }
 
             SFX.click();
-            shape.cells.forEach(([dr, dc]) => {
-                board[startR + dr][startC + dc] = shape.color;
+            piece.cells.forEach(([dr, dc]) => {
+                board[startR + dr][startC + dc] = piece.color;
             });
 
-            score += shape.cells.length * 10;
+            score += piece.cells.length * 10;
             tray[trayIdx] = null;
 
             const fullRows = [];
@@ -663,49 +932,77 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const clearedCount = fullRows.length + fullCols.length;
-            if (clearedCount > 0) {
-                fullRows.forEach((r) => {
-                    for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
-                });
-                fullCols.forEach((c) => {
-                    for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
-                });
-                linesClearedTotal += clearedCount;
-                score += clearedCount * 100;
-                SFX.houseChime();
-                spawnHearts(Math.min(16, clearedCount * 6));
-                hintEl.textContent = `Cleared ${clearedCount} line${clearedCount > 1 ? "s" : ""}! +${clearedCount * 100} pts`;
-            } else {
-                hintEl.textContent = "Nice! Drag another block to keep clearing.";
-            }
-
-            const beatBest = score > bestScore && score > 0;
-            if (beatBest) {
-                bestScore = score;
-                SFX.letterOpen();
-                spawnHearts(12);
-                scoreEl.classList.remove("is-new-best");
-                cardEl?.classList.remove("is-best-celebrate");
-                void scoreEl.offsetWidth;
-                scoreEl.classList.add("is-new-best");
-                cardEl?.classList.add("is-best-celebrate");
-                hintEl.textContent = `New Best Score: ${bestScore}! ✨`;
-                setTimeout(() => {
+            const finishTurn = () => {
+                if (score > bestScore && score > 0) {
+                    bestScore = score;
+                    saveBestScore(bestScore);
+                    SFX.letterOpen();
+                    spawnHearts(12);
                     scoreEl.classList.remove("is-new-best");
                     cardEl?.classList.remove("is-best-celebrate");
-                }, 950);
+                    void scoreEl.offsetWidth;
+                    scoreEl.classList.add("is-new-best");
+                    cardEl?.classList.add("is-best-celebrate");
+                    hintEl.textContent = `New Best Score: ${bestScore}! ✨`;
+                    setTimeout(() => {
+                        scoreEl.classList.remove("is-new-best");
+                        cardEl?.classList.remove("is-best-celebrate");
+                    }, 950);
+                }
+
+                refillTrayIfNeeded();
+                renderAll();
+
+                if (!hasAnyValidMove()) {
+                    showGameOverOverlay();
+                }
+            };
+
+            if (clearedCount > 0) {
+                combo += 1;
+                if (combo > maxCombo) maxCombo = combo;
+                const multiplier = combo;
+                const clearPoints = clearedCount * 100 * multiplier;
+                score += clearPoints;
+                linesClearedTotal += clearedCount;
+
+                isClearingAnim = true;
+                renderBoard();
+
+                const toClear = new Set();
+                fullRows.forEach((r) => {
+                    for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`);
+                });
+                fullCols.forEach((c) => {
+                    for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`);
+                });
+                toClear.forEach((key) => {
+                    const [r, c] = key.split(",");
+                    const cell = boardEl.querySelector(`.blocks-cell[data-r="${r}"][data-c="${c}"]`);
+                    if (cell) cell.classList.add("is-clearing");
+                });
+
+                SFX.houseChime();
+                spawnHearts(Math.min(18, clearedCount * 6));
+                hintEl.textContent = combo > 1
+                    ? `Combo x${combo}! Cleared ${clearedCount} line${clearedCount > 1 ? "s" : ""} (+${clearPoints} pts)`
+                    : `Cleared ${clearedCount} line${clearedCount > 1 ? "s" : ""}! +${clearPoints} pts`;
+
+                setTimeout(() => {
+                    fullRows.forEach((r) => {
+                        for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
+                    });
+                    fullCols.forEach((c) => {
+                        for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
+                    });
+                    isClearingAnim = false;
+                    finishTurn();
+                }, 320);
+            } else {
+                combo = 0;
+                hintEl.textContent = "Nice! Drag another block to keep clearing.";
+                finishTurn();
             }
-
-            refillTrayIfNeeded();
-
-            if (!hasAnyValidMove()) {
-                isGameOver = true;
-                SFX.letterOpen();
-                statusCard.hidden = false;
-                statusCard.innerHTML = `<strong>No moves left! 💗</strong><p>Final Score: ${score} · Lines cleared: ${linesClearedTotal}</p>`;
-            }
-
-            renderAll();
         };
 
         const cleanupDrag = () => {
@@ -719,16 +1016,24 @@ document.addEventListener("DOMContentLoaded", () => {
             window.removeEventListener("pointercancel", onPointerUp);
         };
 
+        const updateGhostPosition = (clientX, clientY, piece, pointerType, ghost) => {
+            const maxR = Math.max(...piece.cells.map(([r]) => r)) + 1;
+            const rect = boardEl.getBoundingClientRect();
+            const cellSize = rect.width ? rect.width / GRID_SIZE : 30;
+            const lift = getTouchLiftOffset(pointerType, maxR, cellSize);
+            ghost.style.left = `${clientX}px`;
+            ghost.style.top = `${clientY - lift}px`;
+        };
+
         const onPointerMove = (e) => {
             if (!dragState) return;
             e.preventDefault();
-            dragState.ghost.style.left = `${e.clientX}px`;
-            dragState.ghost.style.top = `${e.clientY}px`;
+            updateGhostPosition(e.clientX, e.clientY, dragState.piece, dragState.pointerType, dragState.ghost);
 
-            const coords = getDropCoords(e.clientX, e.clientY, dragState.shape);
+            const coords = getDropCoords(e.clientX, e.clientY, dragState.piece, dragState.pointerType);
             if (coords) {
                 dragState.lastCoords = coords;
-                showPreview(dragState.shape, coords.r, coords.c);
+                showPreview(dragState.piece, coords.r, coords.c);
             } else {
                 dragState.lastCoords = null;
                 clearPreview();
@@ -737,48 +1042,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const onPointerUp = (e) => {
             if (!dragState) return;
-            const { trayIdx, shape, lastCoords } = dragState;
+            const { trayIdx, piece, lastCoords, pointerType } = dragState;
             cleanupDrag();
 
-            const finalCoords = lastCoords || getDropCoords(e.clientX, e.clientY, shape);
-            if (finalCoords && canPlaceShape(shape, finalCoords.r, finalCoords.c)) {
+            const finalCoords = lastCoords || getDropCoords(e.clientX, e.clientY, piece, pointerType);
+            if (finalCoords && canPlaceCells(piece.cells, finalCoords.r, finalCoords.c)) {
                 placeAt(trayIdx, finalCoords.r, finalCoords.c);
             }
         };
 
-        const startDrag = (e, trayIdx, shape, slot) => {
-            if (isGameOver || !shape) return;
+        const startDrag = (e, trayIdx, piece, slot) => {
+            if (isGameOver || isClearingAnim || !piece) return;
             e.preventDefault();
             cleanupDrag();
+            selectedTrayIdx = trayIdx;
             SFX.click();
             playTone(740, 0.06, "sine", 0.05, 0);
             playTone(920, 0.08, "triangle", 0.04, 0.04);
 
-            const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
-            const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
-            const cellSet = new Set(shape.cells.map(([r, c]) => `${r},${c}`));
+            const maxR = Math.max(...piece.cells.map(([r]) => r)) + 1;
+            const maxC = Math.max(...piece.cells.map(([, c]) => c)) + 1;
+            const cellSet = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
 
             const ghost = document.createElement("div");
             ghost.className = "blocks-drag-ghost";
             ghost.style.gridTemplateColumns = `repeat(${maxC}, 30px)`;
             ghost.style.gridTemplateRows = `repeat(${maxR}, 30px)`;
-            ghost.style.left = `${e.clientX}px`;
-            ghost.style.top = `${e.clientY}px`;
 
             for (let r = 0; r < maxR; r++) {
                 for (let c = 0; c < maxC; c++) {
                     const dot = document.createElement("span");
                     dot.className = cellSet.has(`${r},${c}`)
-                        ? `blocks-mini-cell is-on block-${shape.color}`
+                        ? `blocks-mini-cell is-on block-${piece.color}`
                         : "blocks-mini-cell";
                     ghost.appendChild(dot);
                 }
             }
 
+            const pointerType = e.pointerType || "mouse";
+            updateGhostPosition(e.clientX, e.clientY, piece, pointerType, ghost);
+
             document.body.appendChild(ghost);
             slot.classList.add("is-dragging");
 
-            dragState = { trayIdx, shape, slot, ghost, lastCoords: null };
+            dragState = { trayIdx, piece, slot, ghost, pointerType, lastCoords: null };
 
             window.addEventListener("pointermove", onPointerMove, { passive: false });
             window.addEventListener("pointerup", onPointerUp);
@@ -804,61 +1111,82 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const renderTray = () => {
             trayEl.innerHTML = "";
-            tray.forEach((shape, idx) => {
+            tray.forEach((piece, idx) => {
                 const slot = document.createElement("div");
                 slot.className = "blocks-piece-slot";
-                if (!shape) {
+                if (!piece) {
                     slot.classList.add("is-empty");
                     trayEl.appendChild(slot);
                     return;
                 }
 
-                const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
-                const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
+                if (idx === selectedTrayIdx) {
+                    slot.classList.add("is-selected");
+                }
+
+                const maxR = Math.max(...piece.cells.map(([r]) => r)) + 1;
+                const maxC = Math.max(...piece.cells.map(([, c]) => c)) + 1;
+                const cellPx = Math.max(11, Math.min(16, Math.floor(54 / Math.max(maxR, maxC))));
 
                 const miniGrid = document.createElement("div");
                 miniGrid.className = "blocks-mini-grid";
-                miniGrid.style.gridTemplateColumns = `repeat(${maxC}, 16px)`;
-                miniGrid.style.gridTemplateRows = `repeat(${maxR}, 16px)`;
+                miniGrid.style.gridTemplateColumns = `repeat(${maxC}, ${cellPx}px)`;
+                miniGrid.style.gridTemplateRows = `repeat(${maxR}, ${cellPx}px)`;
 
-                const cellSet = new Set(shape.cells.map(([r, c]) => `${r},${c}`));
+                const cellSet = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
                 for (let r = 0; r < maxR; r++) {
                     for (let c = 0; c < maxC; c++) {
                         const dot = document.createElement("span");
                         dot.className = cellSet.has(`${r},${c}`)
-                            ? `blocks-mini-cell is-on block-${shape.color}`
+                            ? `blocks-mini-cell is-on block-${piece.color}`
                             : "blocks-mini-cell";
                         miniGrid.appendChild(dot);
                     }
                 }
 
                 slot.appendChild(miniGrid);
-                slot.addEventListener("pointerdown", (e) => startDrag(e, idx, shape, slot));
+                slot.addEventListener("pointerdown", (e) => startDrag(e, idx, piece, slot));
                 trayEl.appendChild(slot);
             });
         };
 
         const renderAll = () => {
             scoreEl.textContent = `Score: ${score} · Best: ${bestScore}`;
+            comboEl.textContent = combo > 1 ? `Combo: x${combo} 🔥` : "Combo: x1";
+            comboEl.classList.toggle("is-hot", combo > 1);
             renderBoard();
             renderTray();
         };
 
+        const onKeyDown = (e) => {
+            if (!host.contains(rotateBtn)) return;
+            if (e.key === "r" || e.key === "R" || e.key === "ر") {
+                rotatePieceAtIndex(selectedTrayIdx);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+
         renderAll();
+
+        rotateBtn.addEventListener("click", () => {
+            const targetIdx = tray[selectedTrayIdx] ? selectedTrayIdx : tray.findIndex(Boolean);
+            if (targetIdx >= 0) rotatePieceAtIndex(targetIdx);
+        });
 
         restartBtn.addEventListener("click", () => {
             cleanupDrag();
+            window.removeEventListener("keydown", onKeyDown);
             SFX.click();
             openCutePuzzle(host, onBack);
         });
 
         backBtn.addEventListener("click", () => {
             cleanupDrag();
+            window.removeEventListener("keydown", onKeyDown);
             SFX.click();
             if (onBack) onBack();
         });
     }
-
     // === Would You Rather (لو خيروك) ===
    
     // === Would You Rather (لو خيروك) ===

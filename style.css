@@ -2025,3 +2025,110 @@ button:disabled {
     border: 1px solid #f5c7dc;
     font-size: 0.9rem;
 }
+.blocks-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.blocks-combo-badge {
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff0f7;
+    color: #7c3b5b;
+    border: 1px solid #f2bdd5;
+}
+
+.blocks-combo-badge.is-hot {
+    background: linear-gradient(135deg, #ffe0ee, #e8d4ff);
+    color: #5b1d45;
+    transform: scale(1.04);
+}
+
+.blocks-piece-slot.is-selected {
+    outline: 2px solid #d477a8;
+    outline-offset: 2px;
+}
+
+.blocks-cell.is-clearing {
+    animation: blocksClearFlash 0.32s ease forwards;
+}
+
+@keyframes blocksClearFlash {
+    0% { transform: scale(1); filter: brightness(1); }
+    45% { transform: scale(1.12); filter: brightness(1.65); }
+    100% { transform: scale(0.2); opacity: 0; }
+}
+
+.blocks-gameover-card {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #fff5fa, #f3e8ff);
+    border: 2px solid #f0b8d4;
+    text-align: center;
+}
+
+.blocks-gameover-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 16px;
+    margin: 10px 0 14px;
+    font-size: 0.95rem;
+}
+.memory-level-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 8px;
+}
+
+.memory-level-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #e9a4c5;
+    background: #fff7fb;
+    color: #7c3b5b;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.memory-level-btn.is-active {
+    background: linear-gradient(135deg, #f49ac2, #df70a7);
+    color: #fff;
+    border-color: #df70a7;
+}
+
+.memory-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #6b3852;
+    margin-bottom: 6px;
+}
+
+.memory-streak-toast {
+    min-height: 24px;
+    text-align: center;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #b83b7a;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.memory-streak-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
