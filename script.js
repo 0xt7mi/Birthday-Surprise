@@ -178,6 +178,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const giftMachineGameCard = document.getElementById("giftMachineGameCard");
     const playGiftMachineBtn = document.getElementById("playGiftMachineBtn");
     const playMemoryMatchBtn = document.getElementById("playMemoryMatchBtn");
+    const playCutePuzzleBtn = document.getElementById("playCutePuzzleBtn");
+    const playWouldYouRatherBtn = document.getElementById("playWouldYouRatherBtn");
     const toggleMuteBtn = document.getElementById("toggleMuteBtn");
     const playPauseSongBtn = document.getElementById("playPauseSongBtn");
     const musicVolumeSlider = document.getElementById("musicVolumeSlider");
@@ -404,7 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span>🃏 Memory Match</span>
                     <small id="memoryStats">Moves: 0 · 0 / ${pairs.length}</small>
                 </div>
-                <p class="gift-machine-hint">Flip two cards and match all pairs for Joujou!</p>
+                <p class="gift-machine-hint">Flip two cards and match all pairs Joujou!</p>
                 <div class="memory-grid" id="memoryGrid"></div>
                 <div class="memory-actions">
                     <button type="button" class="gift-action-btn" id="memoryRestartBtn">Restart ↻</button>
@@ -497,6 +499,586 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // === Blocks Puzzle (8x8 مع سحب وإفلات حقيقي + انميشن الإمساك والرقم القياسي) ===
+    function openCutePuzzle(host, onBack) {
+        if (!host) return;
+
+        const GRID_SIZE = 8;
+        const SHAPES = [
+            { name: "dot", color: "pink", cells: [[0, 0]] },
+            { name: "h2", color: "purple", cells: [[0, 0], [0, 1]] },
+            { name: "v2", color: "purple", cells: [[0, 0], [1, 0]] },
+            { name: "h3", color: "blue", cells: [[0, 0], [0, 1], [0, 2]] },
+            { name: "v3", color: "blue", cells: [[0, 0], [1, 0], [2, 0]] },
+            { name: "sq2", color: "yellow", cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+            { name: "L", color: "mint", cells: [[0, 0], [1, 0], [2, 0], [2, 1]] },
+            { name: "J", color: "pink", cells: [[0, 1], [1, 1], [2, 1], [2, 0]] },
+            { name: "T", color: "purple", cells: [[0, 0], [0, 1], [0, 2], [1, 1]] }
+        ];
+
+        let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+        let tray = [null, null, null];
+        let score = 0;
+        let bestScore = 0;
+        let linesClearedTotal = 0;
+        let isGameOver = false;
+
+        let dragState = null;
+
+        const randomShape = () => SHAPES[Math.floor(Math.random() * SHAPES.length)];
+
+        const refillTrayIfNeeded = () => {
+            if (tray.every((item) => item === null)) {
+                tray = [randomShape(), randomShape(), randomShape()];
+            }
+        };
+
+        const canPlaceShape = (shape, startR, startC) => {
+            if (!shape) return false;
+            return shape.cells.every(([dr, dc]) => {
+                const r = startR + dr;
+                const c = startC + dc;
+                return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE && board[r][c] === null;
+            });
+        };
+
+        const hasAnyValidMove = () => {
+            const activeShapes = tray.filter(Boolean);
+            if (!activeShapes.length) return true;
+            for (const shape of activeShapes) {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (canPlaceShape(shape, r, c)) return true;
+                    }
+                }
+            }
+            return false;
+        };
+
+        host.innerHTML = `
+            <div class="gift-machine-card blocks-game-card">
+                <button type="button" class="mini-game-back-btn" id="blocksBackBtn">← Back to games</button>
+                <div class="gift-machine-heading">
+                    <span>🧩 Blocks Puzzle</span>
+                    <small id="blocksScore">Score: 0 · Best: 0</small>
+                </div>
+                <p class="gift-machine-hint" id="blocksHint">Drag a block onto the 8×8 board and release to place it!</p>
+                <div class="blocks-board" id="blocksBoard" role="grid" aria-label="8 by 8 blocks board"></div>
+                <div class="blocks-tray" id="blocksTray" aria-label="Available blocks"></div>
+                <div class="blocks-actions">
+                    <button type="button" class="gift-action-btn" id="blocksRestartBtn">New Board ↻</button>
+                </div>
+                <div class="gift-message-card" id="blocksStatusCard" hidden></div>
+            </div>
+        `;
+
+        const cardEl = host.querySelector(".blocks-game-card");
+        const boardEl = host.querySelector("#blocksBoard");
+        const trayEl = host.querySelector("#blocksTray");
+        const scoreEl = host.querySelector("#blocksScore");
+        const hintEl = host.querySelector("#blocksHint");
+        const statusCard = host.querySelector("#blocksStatusCard");
+        const backBtn = host.querySelector("#blocksBackBtn");
+        const restartBtn = host.querySelector("#blocksRestartBtn");
+
+        refillTrayIfNeeded();
+
+        const clearPreview = () => {
+            boardEl.querySelectorAll(".blocks-cell.is-preview, .blocks-cell.is-invalid").forEach((cell) => {
+                cell.classList.remove("is-preview", "is-invalid");
+            });
+        };
+
+        const getDropCoords = (clientX, clientY, shape) => {
+            const rect = boardEl.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+
+            const cellSize = rect.width / GRID_SIZE;
+            const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
+            const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
+
+            const targetY = clientY - (maxR * cellSize * 0.45);
+            const relX = clientX - rect.left;
+            const relY = targetY - rect.top;
+
+            const startC = Math.round((relX / cellSize) - (maxC / 2));
+            const startR = Math.round((relY / cellSize) - (maxR / 2));
+
+            if (
+                relX < -cellSize ||
+                relX > rect.width + cellSize ||
+                relY < -cellSize ||
+                relY > rect.height + cellSize
+            ) {
+                return null;
+            }
+
+            return { r: startR, c: startC };
+        };
+
+        const showPreview = (shape, startR, startC) => {
+            clearPreview();
+            if (isGameOver || !shape) return;
+            const valid = canPlaceShape(shape, startR, startC);
+
+            shape.cells.forEach(([dr, dc]) => {
+                const r = startR + dr;
+                const c = startC + dc;
+                if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+                    const cell = boardEl.querySelector(`.blocks-cell[data-r="${r}"][data-c="${c}"]`);
+                    if (cell) cell.classList.add(valid ? "is-preview" : "is-invalid");
+                }
+            });
+        };
+
+        const placeAt = (trayIdx, startR, startC) => {
+            const shape = tray[trayIdx];
+            if (isGameOver || !shape || !canPlaceShape(shape, startR, startC)) {
+                playTone(220, 0.12, "sawtooth", 0.05);
+                return;
+            }
+
+            SFX.click();
+            shape.cells.forEach(([dr, dc]) => {
+                board[startR + dr][startC + dc] = shape.color;
+            });
+
+            score += shape.cells.length * 10;
+            tray[trayIdx] = null;
+
+            const fullRows = [];
+            const fullCols = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                if (board[r].every((v) => v !== null)) fullRows.push(r);
+            }
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let full = true;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    if (board[r][c] === null) {
+                        full = false;
+                        break;
+                    }
+                }
+                if (full) fullCols.push(c);
+            }
+
+            const clearedCount = fullRows.length + fullCols.length;
+            if (clearedCount > 0) {
+                fullRows.forEach((r) => {
+                    for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
+                });
+                fullCols.forEach((c) => {
+                    for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
+                });
+                linesClearedTotal += clearedCount;
+                score += clearedCount * 100;
+                SFX.houseChime();
+                spawnHearts(Math.min(16, clearedCount * 6));
+                hintEl.textContent = `Cleared ${clearedCount} line${clearedCount > 1 ? "s" : ""}! +${clearedCount * 100} pts`;
+            } else {
+                hintEl.textContent = "Nice! Drag another block to keep clearing.";
+            }
+
+            const beatBest = score > bestScore && score > 0;
+            if (beatBest) {
+                bestScore = score;
+                SFX.letterOpen();
+                spawnHearts(12);
+                scoreEl.classList.remove("is-new-best");
+                cardEl?.classList.remove("is-best-celebrate");
+                void scoreEl.offsetWidth;
+                scoreEl.classList.add("is-new-best");
+                cardEl?.classList.add("is-best-celebrate");
+                hintEl.textContent = `New Best Score: ${bestScore}! ✨`;
+                setTimeout(() => {
+                    scoreEl.classList.remove("is-new-best");
+                    cardEl?.classList.remove("is-best-celebrate");
+                }, 950);
+            }
+
+            refillTrayIfNeeded();
+
+            if (!hasAnyValidMove()) {
+                isGameOver = true;
+                SFX.letterOpen();
+                statusCard.hidden = false;
+                statusCard.innerHTML = `<strong>No moves left! 💗</strong><p>Final Score: ${score} · Lines cleared: ${linesClearedTotal}</p>`;
+            }
+
+            renderAll();
+        };
+
+        const cleanupDrag = () => {
+            if (!dragState) return;
+            if (dragState.ghost) dragState.ghost.remove();
+            if (dragState.slot) dragState.slot.classList.remove("is-dragging");
+            clearPreview();
+            dragState = null;
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerup", onPointerUp);
+            window.removeEventListener("pointercancel", onPointerUp);
+        };
+
+        const onPointerMove = (e) => {
+            if (!dragState) return;
+            e.preventDefault();
+            dragState.ghost.style.left = `${e.clientX}px`;
+            dragState.ghost.style.top = `${e.clientY}px`;
+
+            const coords = getDropCoords(e.clientX, e.clientY, dragState.shape);
+            if (coords) {
+                dragState.lastCoords = coords;
+                showPreview(dragState.shape, coords.r, coords.c);
+            } else {
+                dragState.lastCoords = null;
+                clearPreview();
+            }
+        };
+
+        const onPointerUp = (e) => {
+            if (!dragState) return;
+            const { trayIdx, shape, lastCoords } = dragState;
+            cleanupDrag();
+
+            const finalCoords = lastCoords || getDropCoords(e.clientX, e.clientY, shape);
+            if (finalCoords && canPlaceShape(shape, finalCoords.r, finalCoords.c)) {
+                placeAt(trayIdx, finalCoords.r, finalCoords.c);
+            }
+        };
+
+        const startDrag = (e, trayIdx, shape, slot) => {
+            if (isGameOver || !shape) return;
+            e.preventDefault();
+            cleanupDrag();
+            SFX.click();
+            playTone(740, 0.06, "sine", 0.05, 0);
+            playTone(920, 0.08, "triangle", 0.04, 0.04);
+
+            const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
+            const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
+            const cellSet = new Set(shape.cells.map(([r, c]) => `${r},${c}`));
+
+            const ghost = document.createElement("div");
+            ghost.className = "blocks-drag-ghost";
+            ghost.style.gridTemplateColumns = `repeat(${maxC}, 30px)`;
+            ghost.style.gridTemplateRows = `repeat(${maxR}, 30px)`;
+            ghost.style.left = `${e.clientX}px`;
+            ghost.style.top = `${e.clientY}px`;
+
+            for (let r = 0; r < maxR; r++) {
+                for (let c = 0; c < maxC; c++) {
+                    const dot = document.createElement("span");
+                    dot.className = cellSet.has(`${r},${c}`)
+                        ? `blocks-mini-cell is-on block-${shape.color}`
+                        : "blocks-mini-cell";
+                    ghost.appendChild(dot);
+                }
+            }
+
+            document.body.appendChild(ghost);
+            slot.classList.add("is-dragging");
+
+            dragState = { trayIdx, shape, slot, ghost, lastCoords: null };
+
+            window.addEventListener("pointermove", onPointerMove, { passive: false });
+            window.addEventListener("pointerup", onPointerUp);
+            window.addEventListener("pointercancel", onPointerUp);
+        };
+
+        const renderBoard = () => {
+            boardEl.innerHTML = "";
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = document.createElement("div");
+                    cell.className = "blocks-cell";
+                    cell.dataset.r = String(r);
+                    cell.dataset.c = String(c);
+                    const color = board[r][c];
+                    if (color) {
+                        cell.classList.add("is-filled", `block-${color}`);
+                    }
+                    boardEl.appendChild(cell);
+                }
+            }
+        };
+
+        const renderTray = () => {
+            trayEl.innerHTML = "";
+            tray.forEach((shape, idx) => {
+                const slot = document.createElement("div");
+                slot.className = "blocks-piece-slot";
+                if (!shape) {
+                    slot.classList.add("is-empty");
+                    trayEl.appendChild(slot);
+                    return;
+                }
+
+                const maxR = Math.max(...shape.cells.map(([r]) => r)) + 1;
+                const maxC = Math.max(...shape.cells.map(([, c]) => c)) + 1;
+
+                const miniGrid = document.createElement("div");
+                miniGrid.className = "blocks-mini-grid";
+                miniGrid.style.gridTemplateColumns = `repeat(${maxC}, 16px)`;
+                miniGrid.style.gridTemplateRows = `repeat(${maxR}, 16px)`;
+
+                const cellSet = new Set(shape.cells.map(([r, c]) => `${r},${c}`));
+                for (let r = 0; r < maxR; r++) {
+                    for (let c = 0; c < maxC; c++) {
+                        const dot = document.createElement("span");
+                        dot.className = cellSet.has(`${r},${c}`)
+                            ? `blocks-mini-cell is-on block-${shape.color}`
+                            : "blocks-mini-cell";
+                        miniGrid.appendChild(dot);
+                    }
+                }
+
+                slot.appendChild(miniGrid);
+                slot.addEventListener("pointerdown", (e) => startDrag(e, idx, shape, slot));
+                trayEl.appendChild(slot);
+            });
+        };
+
+        const renderAll = () => {
+            scoreEl.textContent = `Score: ${score} · Best: ${bestScore}`;
+            renderBoard();
+            renderTray();
+        };
+
+        renderAll();
+
+        restartBtn.addEventListener("click", () => {
+            cleanupDrag();
+            SFX.click();
+            openCutePuzzle(host, onBack);
+        });
+
+        backBtn.addEventListener("click", () => {
+            cleanupDrag();
+            SFX.click();
+            if (onBack) onBack();
+        });
+    }
+
+    // === Would You Rather (لو خيروك) ===
+   
+    // === Would You Rather (لو خيروك) ===
+   
+    function openWouldYouRather(host, onBack) {
+        if (!host) return;
+
+        const questions = [
+            { q: "لو خيروك بين حضن طويل أو كلام حلو طول اليوم؟", a: { label: "حضن طويل 🤗", note: "دفء يغني عن ألف كلمة." }, b: { label: "كلام حلو طول اليوم 💌", note: "كلمات ترفع المعنويات طول اليوم." } },
+            { q: "لو خيروك تعيش معي في الماضي أو المستقبل؟", a: { label: "الماضي 🕰️", note: "ذكريات لها نكهة خاصة." }, b: { label: "المستقبل ✨", note: "أحلام ومفاجآت لسه جاية." } },
+            { q: "لو خيروك تسمع صوتي كل يوم أو تشوفني كل يوم؟", a: { label: "تسمع صوتي 🎧", note: "نبرة تطمئن القلب." }, b: { label: "تشوفني 👀", note: "حضور ونظرة تكفي." } },
+            { q: "لو خيروك رسالة حب طويلة أو مفاجأة بدون مناسبة؟", a: { label: "رسالة حب طويلة 📝", note: "سطور تبقى للأبد." }, b: { label: "مفاجأة بدون مناسبة 🎁", note: "لحظة غير متوقعة تفرح القلب." } },
+            { q: "لو خيروك نسافر وحدنا أو نقضي يوم كامل في البيت؟", a: { label: "نسافر وحدنا ✈️", note: "طريق ومغامرة جديدة." }, b: { label: "يوم كامل في البيت 🛋️", note: "راحة وهدوء بلا حدود." } },
+            { q: "لو خيروك أول لقاء يتكرر أو أول محادثة تتكرر؟", a: { label: "أول لقاء يتكرر 🌷", note: "رهبة البداية الجميلة." }, b: { label: "أول محادثة تتكرر 💬", note: "الفضول الأول اللي بدأ كل شيء." } },
+            { q: "لو خيروك تعرف كل أفكاري أو كل أحلامي؟", a: { label: "كل أفكاري 🧠", note: "تفاصيل اللحظة الحالية." }, b: { label: "كل أحلامي 🌙", note: "اللي أتمناه في السر." } },
+            { q: "لو خيروك أكون أول شخص تكلمه صباحاً أو آخر شخص تكلمه ليلاً؟", a: { label: "أول شخص صباحاً ☀️", note: "بداية يوم مشرقة." }, b: { label: "آخر شخص ليلاً 🌌", note: "ختام هادئ قبل النوم." } },
+            { q: "لو خيروك نعيش قصة حب في فيلم أو في رواية؟", a: { label: "في فيلم 🎬", note: "مشاهد وصور وموسيقى." }, b: { label: "في رواية 📖", note: "عمق وتفاصيل لا تنتهي." } },
+            { q: "لو خيروك تحتفظ برسالة مني أو بصورة لنا؟", a: { label: "رسالة مني ✉️", note: "حروف محفوظة على الورق." }, b: { label: "صورة لنا 📸", note: "لقطة تجمد الزمن." } },
+            { q: "لو خيروك تعرف مين معجب فيني أو مين أنا معجب فيه؟", a: { label: "مين معجب فيني 👀", note: "حماس وفضول من زاوية ثانية." }, b: { label: "مين أنا معجب فيه 💗", note: "كشف السر المباشر." } },
+            { q: "لو خيروك تشوف محادثاتي أو تسمع مكالماتي؟", a: { label: "تشوف محادثاتي 📱", note: "كل كلمة مكتوبة." }, b: { label: "تسمع مكالماتي 📞", note: "نبرة الصوت وردود الفعل." } },
+            { q: "لو خيروك أمنعك من الغيرة أو أمنعك من العناد؟", a: { label: "أمنعك من الغيرة 🌸", note: "قلب أهدأ وأقل قلقاً." }, b: { label: "أمنعك من العناد 🙃", note: "نقاشات أسهل بكثير." } },
+            { q: "لو خيروك أقولك كل أسراري أو أسألك عن كل أسرارك؟", a: { label: "أقولك كل أسراري 🤫", note: "صندوق مفتوح بالكامل." }, b: { label: "أسألك عن كل أسرارك 🔎", note: "دورك في الاعتراف." } },
+            { q: "لو خيروك تشوفني أتكلم مع شخص يغار عليك أو تسمع شخص يمدحني؟", a: { label: "شخص يغار عليك 😏", note: "اختبار أعصاب حقيقي." }, b: { label: "شخص يمدحني 🌟", note: "كلام لطيف يرفع الرأس." } },
+            { q: "لو خيروك تعترف بالغيرة أو تتظاهر أنك عادي؟", a: { label: "تعترف بالغيرة ❤️", note: "صراحة فورية بدون لف." }, b: { label: "تتظاهر أنك عادي 😌", note: "ثبات وبرود أعصاب." } },
+            { q: "لو خيروك تعرف ماضيّ بالكامل أو مستقبلي معك؟", a: { label: "ماضيّ بالكامل 🗂️", note: "فهم الجذور والبدايات." }, b: { label: "مستقبلي معك 🔮", note: "نظرة على الطريق القادم." } },
+            { q: "لو خيروك أنا أختار ملابسك أو أنت تختار ملابسي؟", a: { label: "أنا أختار ملابسك 👗", note: "ذوقي عليك." }, b: { label: "أنت تختار ملابسي 🧥", note: "إطلالة بذوقك." } },
+            { q: "لو خيروك تعترف بإعجابك أولاً أو تنتظر الطرف الثاني؟", a: { label: "تعترف أولاً ⚡", note: "جرأة تحسم الموقف." }, b: { label: "تنتظر الطرف الثاني ⏳", note: "صبر وترقب." } },
+            { q: "لو خيروك تسألني سؤال ممنوع أو تجاوب على سؤال محرج؟", a: { label: "تسأل سؤال ممنوع 🔥", note: "الكرة في ملعبك." }, b: { label: "تجاوب على سؤال محرج 😅", note: "شجاعة تحت الضغط." } },
+            { q: "لو خيروك نبدل هواتفنا يوم كامل أو نبدل حساباتنا؟", a: { label: "نبدل هواتفنا 📲", note: "يوم كامل بكل التفاصيل." }, b: { label: "نبدل حساباتنا 🌐", note: "المتابعات والرسائل." } },
+            { q: "لو خيروك نعيش في جزيرة أو في غابة؟", a: { label: "في جزيرة 🏝️", note: "بحر وأفق مفتوح." }, b: { label: "في غابة 🌲", note: "ظلال وطبيعة هادئة." } },
+            { q: "لو خيروك تضحك في موقف جدي أو تبكي في موقف مضحك؟", a: { label: "تضحك في موقف جدي 😂", note: "إحراج لا يُنسى." }, b: { label: "تبكي في موقف مضحك 😭", note: "دموع من كثر الضحك." } },
+            { q: "لو خيروك أطبخ لك أكلة غريبة أو تطبخ لي أنت؟", a: { label: "أطبخ لك أكلة غريبة 🍳", note: "مغامرة ذوق." }, b: { label: "تطبخ لي أنت 👨‍🍳", note: "تحدي المطبخ عليك." } },
+            { q: "لو خيروك تقرأ أفكاري لمدة ساعة أو أقرأ أفكارك؟", a: { label: "تقرأ أفكاري 🔮", note: "ساعة كاملة من كشف الأوراق." }, b: { label: "أقرأ أفكارك 🪄", note: "ما في شيء راح يتخبى." } },
+            { q: "لو خيروك تتكلم بصوت طفل يوم كامل أو تغني كل كلامك؟", a: { label: "صوت طفل 🧸", note: "براءة ولطافة طول اليوم." }, b: { label: "تغني كل كلامك 🎶", note: "حوار موسيقي متواصل." } },
+            { q: "لو خيروك نضيع في مدينة غريبة أو نعلق في مصعد؟", a: { label: "نضيع في مدينة غريبة 🗺️", note: "اكتشاف بالصدفة." }, b: { label: "نعلق في مصعد 🛗", note: "وقت إجباري للسوالف." } },
+            { q: "لو خيروك تعيش بلا إنترنت أسبوع أو بلا موسيقى شهر؟", a: { label: "بلا إنترنت أسبوع 📵", note: "انفصال رقمي مؤقت." }, b: { label: "بلا موسيقى شهر 🔇", note: "هدوء تام بدون ألحان." } },
+            { q: "لو خيروك أختار لك اسم جديد أو تختار لي اسم جديد؟", a: { label: "أختار لك اسم 🏷️", note: "لقب خاص من عندي." }, b: { label: "تختار لي اسم ✨", note: "اسم جديد بذوقك." } },
+            { q: "لو خيروك نشارك في تحدي مضحك أو نصور فيلم كوميدي؟", a: { label: "تحدي مضحك 🎯", note: "حماس سريع ولقطات عفوية." }, b: { label: "فيلم كوميدي 🎥", note: "سيناريو كامل من الضحك." } },
+            { q: "لو خيروك تعرف الحقيقة حتى لو كانت مؤلمة أو تعيش مرتاح بدون معرفتها؟", a: { label: "الحقيقة المؤلمة ⚖️", note: "وضوح مهما كان الثمن." }, b: { label: "راحة البال ☁️", note: "سكينة بعيداً عن الألم." } },
+            { q: "لو خيروك ترجع تصلح أكبر غلطة أو تعرف أكبر سر؟", a: { label: "تصلح أكبر غلطة 🔁", note: "فرصة لتعديل المسار." }, b: { label: "تعرف أكبر سر 🔐", note: "معلومة تغيّر الصورة." } },
+            { q: "لو خيروك تنسى شخصاً أو تنسى موقفاً؟", a: { label: "تنسى شخصاً 🍃", note: "طي صفحة كاملة." }, b: { label: "تنسى موقفاً 🌫️", note: "محو ذكرى بعينها." } },
+            { q: "لو خيروك تكون محبوباً من الجميع أو مفهوماً من شخص واحد؟", a: { label: "محبوباً من الجميع 🌍", note: "حضور واسع وقبول عام." }, b: { label: "مفهوماً من شخص واحد 🫶", note: "عمق يفهمك بلا شرح." } },
+            { q: "لو خيروك تعيش حياة هادئة أو حياة مليئة بالمغامرات؟", a: { label: "حياة هادئة 🫖", note: "ثبات وطمأنينة." }, b: { label: "حياة مليئة بالمغامرات 🎢", note: "تجارب لا تتوقف." } },
+            { q: "لو خيروك تسامح شخصاً جرحك أو تواجهه بالحقيقة؟", a: { label: "تسامحه 🕊️", note: "تحرير للقلب." }, b: { label: "تواجهه بالحقيقة 💬", note: "إغلاق الحساب بوضوح." } },
+            { q: "لو خيروك تعرف كيف يراك الناس أو كيف يصفك أقرب شخص لك؟", a: { label: "كيف يراك الناس 👥", note: "المرآة العامة." }, b: { label: "كيف يصفك أقرب شخص 💞", note: "النظرة الأقرب والأصدق." } },
+            { q: "لو خيروك تحقق حلمك أو تحقق حلم شخص تحبه؟", a: { label: "تحقق حلمك 🚀", note: "إنجازك الشخصي." }, b: { label: "تحقق حلم شخص تحبه 🌟", note: "فرحة مضاعفة لمن تحب." } },
+            { q: "لو خيروك تسمع رأيي الحقيقي فيك أو أسمع رأيك الحقيقي فيني؟", a: { label: "رأيي الحقيقي فيك 🪞", note: "صراحة مباشرة لك." }, b: { label: "رأيك الحقيقي فيني 🎭", note: "مصارحة من جهتك." } },
+            { q: "لو خيروك فرصة ثانية أو بداية جديدة؟", a: { label: "فرصة ثانية 🔄", note: "إصلاح ما سبق." }, b: { label: "بداية جديدة 🌱", note: "صفحة بيضاء بالكامل." } },
+            { q: "لو خيروك تعترف بمشاعرك برسالة أو وجهاً لوجه؟", a: { label: "برسالة 💌", note: "كلمات منتقاة بعناية." }, b: { label: "وجهاً لوجه 🤝", note: "صدق اللحظة المباشرة." } },
+            { q: "لو خيروك تعرف متى بدأت أحبك أو لماذا أحببتك؟", a: { label: "متى بدأت 🕰️", note: "اللحظة الأولى." }, b: { label: "لماذا أحببتك 💝", note: "السبب الأعمق." } },
+            { q: "لو خيروك تسمع مني كلمة أحبك أو تشوفها في تصرفاتي؟", a: { label: "تسمعها 🗣️", note: "تصريح واضح وصريح." }, b: { label: "تشوفها في تصرفاتي 🌷", note: "أفعال تثبت نفسها." } },
+            { q: "لو خيروك نعيش يومنا الأول مع بعض أو يومنا الأجمل؟", a: { label: "يومنا الأول 🎈", note: "بداية الحكاية." }, b: { label: "يومنا الأجمل ✨", note: "ذروة الفرح." } },
+            { q: "لو خيروك تعرف أكثر شيء أحبه فيك أو أكثر شيء أخاف أخسره؟", a: { label: "أكثر شيء أحبه فيك 💖", note: "نقطة الجذب الأبرز." }, b: { label: "أكثر شيء أخاف أخسره 🛡️", note: "أغلى ما نتمسك به." } },
+            { q: "لو خيروك أكون صريحاً معك دائماً أو أكون لطيفاً حتى في أصعب المواقف؟", a: { label: "صريحاً دائماً 🧭", note: "وضوح بلا مجاملة." }, b: { label: "لطيفاً دائماً 🎀", note: "رفق واحتواء." } },
+            { q: "لو خيروك نختلف ونحل المشكلة أو نتجنب الخلاف تماماً؟", a: { label: "نختلف ونحلها 🧩", note: "نضج وتفاهم أعمق." }, b: { label: "نتجنب الخلاف ☁️", note: "هدوء مستمر." } },
+            { q: "لو خيروك أكتب لك قصيدة أو أهديك أغنية؟", a: { label: "أكتب لك قصيدة 🖋️", note: "أبيات مكتوبة خصيصاً." }, b: { label: "أهديك أغنية 🎵", note: "لحن يذكّرك بي." } },
+            { q: "لو خيروك تعرف وش أفكر فيك الآن أو وش كنت أفكر فيك أول مرة؟", a: { label: "أفكر فيك الآن 💭", note: "حاضر اللحظة." }, b: { label: "أول مرة 🕰️", note: "الانطباع الأول." } },
+            { q: "لو خيروك تعيد كل لحظة حلوة بيننا أو تصنع لحظات جديدة ما عشناها؟", a: { label: "تعيد اللحظات الحلوة 🎞️", note: "حنين دافئ." }, b: { label: "تصنع لحظات جديدة 🚀", note: "مستقبل لم يُكتب بعد." } }
+        ];
+
+        let idx = 0;
+        const picks = [];
+
+        const render = () => {
+            if (idx >= questions.length) {
+                const recentPicks = picks.slice(-10);
+
+                const buildShareText = () => {
+                    const lines = [
+                        `🤔 لو خيروك — أجوبة جوجو (${picks.length}/${questions.length})`,
+                        ""
+                    ];
+                    picks.forEach((item) => {
+                        lines.push(`${item.num}. ${item.q}`);
+                        lines.push(`   ➔ ${item.choice}`);
+                    });
+                    return lines.join("\n");
+                };
+
+                host.innerHTML = `
+                    <div class="gift-machine-card wyr-card">
+                        <button type="button" class="mini-game-back-btn" id="wyrBackBtn">← Back to games</button>
+                        <div class="gift-machine-heading">
+                            <span>🤔 Would You Rather</span>
+                            <small>${picks.length} / ${questions.length} answered</small>
+                        </div>
+                        <p class="gift-machine-hint">Here is a snapshot of your choices 💗</p>
+                        <div class="wyr-summary">
+                            ${recentPicks.map((item) => `
+                                <div class="wyr-summary-item">
+                                    <span>${item.num}. ${item.q}</span>
+                                    <strong>${item.choice}</strong>
+                                </div>
+                            `).join("")}
+                        </div>
+                        <div class="memory-actions wyr-actions">
+                            <button type="button" class="gift-action-btn" id="wyrShareBtn">Share 📤</button>
+                            <button type="button" class="gift-action-btn wyr-secondary-btn" id="wyrRestartBtn">Play Again ↻</button>
+                        </div>
+                        <div class="gift-message-card" id="wyrShareStatus" hidden></div>
+                    </div>
+                `;
+
+                const shareStatus = host.querySelector("#wyrShareStatus");
+                const showShareFeedback = (title, desc) => {
+                    if (!shareStatus) return;
+                    shareStatus.hidden = false;
+                    shareStatus.innerHTML = `<strong>${title}</strong><p>${desc}</p>`;
+                };
+
+                host.querySelector("#wyrShareBtn")?.addEventListener("click", async () => {
+                    if (!picks.length) {
+                        SFX.click();
+                        showShareFeedback("لا توجد أجوبة بعد", "جاوب على سؤال واحد على الأقل قبل المشاركة.");
+                        return;
+                    }
+
+                    const shareText = buildShareText();
+                    SFX.letterOpen();
+
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({
+                                title: "لو خيروك — أجوبتي",
+                                text: shareText
+                            });
+                            showShareFeedback("تمت المشاركة 💗", "تم إرسال أجوبتك إلى قائمة المشاركة.");
+                            return;
+                        } catch (err) {
+                            if (err && err.name === "AbortError") return;
+                        }
+                    }
+
+                    try {
+                        await navigator.clipboard.writeText(shareText);
+                        showShareFeedback("تم النسخ 📋", "تم نسخ جميع الأجوبة التي أجبتها للمشاركة.");
+                    } catch {
+                        const textarea = document.createElement("textarea");
+                        textarea.value = shareText;
+                        textarea.style.position = "fixed";
+                        textarea.style.opacity = "0";
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand("copy");
+                        textarea.remove();
+                        showShareFeedback("تم النسخ 📋", "تم نسخ جميع الأجوبة التي أجبتها للمشاركة.");
+                    }
+                });
+
+                host.querySelector("#wyrRestartBtn")?.addEventListener("click", () => {
+                    SFX.click();
+                    openWouldYouRather(host, onBack);
+                });
+                host.querySelector("#wyrBackBtn")?.addEventListener("click", () => {
+                    SFX.click();
+                    if (onBack) onBack();
+                });
+                return;
+            }
+
+            const item = questions[idx];
+            host.innerHTML = `
+                <div class="gift-machine-card wyr-card">
+                    <button type="button" class="mini-game-back-btn" id="wyrBackBtn">← Back to games</button>
+                    <div class="gift-machine-heading">
+                        <span>🤔 لو خيروك</span>
+                        <small>${idx + 1} / ${questions.length}</small>
+                    </div>
+                    <p class="wyr-question">${item.q}</p>
+                    <div class="wyr-options">
+                        <button type="button" class="wyr-option-btn is-a" id="wyrChoiceA">
+                            <span>${item.a.label}</span>
+                        </button>
+                        <div class="wyr-or">OR</div>
+                        <button type="button" class="wyr-option-btn is-b" id="wyrChoiceB">
+                            <span>${item.b.label}</span>
+                        </button>
+                    </div>
+                    <div class="memory-actions">
+                        <button type="button" class="mini-game-back-btn" id="wyrSkipBtn">Skip ➔</button>
+                    </div>
+                    <div class="gift-message-card" id="wyrFeedback" hidden></div>
+                </div>
+            `;
+
+            const feedback = host.querySelector("#wyrFeedback");
+            const choose = (side) => {
+                SFX.letterOpen();
+                spawnHearts(6);
+                const chosen = side === "a" ? item.a : item.b;
+                picks.push({ num: idx + 1, q: item.q, choice: chosen.label });
+                joujouAnswers[`wyr_${idx + 1}`] = chosen.label;
+
+                host.querySelectorAll(".wyr-option-btn, #wyrSkipBtn").forEach((b) => (b.disabled = true));
+                if (feedback) {
+                    feedback.hidden = false;
+                    feedback.innerHTML = `<strong>${chosen.label}</strong><p>${chosen.note}</p>`;
+                }
+
+                setTimeout(() => {
+                    idx++;
+                    render();
+                }, 650);
+            };
+
+            host.querySelector("#wyrChoiceA")?.addEventListener("click", () => choose("a"));
+            host.querySelector("#wyrChoiceB")?.addEventListener("click", () => choose("b"));
+            host.querySelector("#wyrSkipBtn")?.addEventListener("click", () => {
+                SFX.click();
+                idx++;
+                render();
+            });
+            host.querySelector("#wyrBackBtn")?.addEventListener("click", () => {
+                SFX.click();
+                if (onBack) onBack();
+            });
+        };
+
+        render();
+    }
     if (playGiftMachineBtn) {
         playGiftMachineBtn.addEventListener("click", () => {
             SFX.click();
@@ -518,6 +1100,36 @@ document.addEventListener("DOMContentLoaded", () => {
             if (gamesLibrary) gamesLibrary.hidden = true;
             if (miniGameHost) miniGameHost.hidden = false;
             openMemoryMatch(miniGameHost, () => {
+                if (miniGameHost) {
+                    miniGameHost.innerHTML = "";
+                    miniGameHost.hidden = true;
+                }
+                if (gamesLibrary) gamesLibrary.hidden = false;
+            });
+        });
+    }
+
+    if (playCutePuzzleBtn) {
+        playCutePuzzleBtn.addEventListener("click", () => {
+            SFX.click();
+            if (gamesLibrary) gamesLibrary.hidden = true;
+            if (miniGameHost) miniGameHost.hidden = false;
+            openCutePuzzle(miniGameHost, () => {
+                if (miniGameHost) {
+                    miniGameHost.innerHTML = "";
+                    miniGameHost.hidden = true;
+                }
+                if (gamesLibrary) gamesLibrary.hidden = false;
+            });
+        });
+    }
+
+    if (playWouldYouRatherBtn) {
+        playWouldYouRatherBtn.addEventListener("click", () => {
+            SFX.click();
+            if (gamesLibrary) gamesLibrary.hidden = true;
+            if (miniGameHost) miniGameHost.hidden = false;
+            openWouldYouRather(miniGameHost, () => {
                 if (miniGameHost) {
                     miniGameHost.innerHTML = "";
                     miniGameHost.hidden = true;
@@ -1463,7 +2075,12 @@ document.addEventListener("DOMContentLoaded", () => {
             friendsRemembered: "Friends",
             partyWish: "Dream Party",
             boyfriendStatus: "Kuromi's Q1",
-            giftWish: "Gift"
+            giftWish: "Gift",
+            wyr_1: "WYR Cake",
+            wyr_2: "WYR Spot",
+            wyr_3: "WYR Surprise",
+            wyr_4: "WYR Song",
+            wyr_5: "WYR Gift"
         };
 
         letterPicks.innerHTML = "";
