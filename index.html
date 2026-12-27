@@ -9,6 +9,69 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* تحسين قراءة رسالة عيد الميلاد */
+        /* اجعل نافذة الرسالة قابلة للتمرير عندما يكون النص أطول من الشاشة */
+        .letter-overlay {
+            overflow-y: auto !important;
+            align-items: flex-start !important;
+            justify-content: center !important;
+            padding: 16px 12px !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .letter-card {
+            direction: rtl;
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .letter-card .close-letter {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .letter-card .letter-tag,
+        .letter-card h2,
+        .letter-card .letter-footer {
+            font-family: "Tajawal", sans-serif;
+        }
+
+        .letter-card .letter-body {
+            direction: rtl;
+            text-align: right;
+            font-family: "Tajawal", sans-serif;
+        }
+
+        .letter-card .letter-body > p {
+            direction: rtl;
+            text-align: right;
+            white-space: pre-line;
+            line-height: 2.05;
+            font-size: clamp(15px, 1.7vw, 18px);
+            font-weight: 500;
+            letter-spacing: 0;
+            word-spacing: 1px;
+            overflow-wrap: anywhere;
+            margin: 12px 0 22px;
+        }
+
+        .letter-card .letter-body > p::first-line {
+            line-height: 2.05;
+        }
+
+        @media (max-width: 600px) {
+            .letter-card .letter-body > p {
+                font-size: 16px;
+                line-height: 2;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- شاشة تحميل مسبقة لكل صور الموقع -->
@@ -24,6 +87,9 @@
         <header class="welcome-logo-wrap">
             <img src="images/logo.png" alt="Joujou Logo" class="logo-img">
         </header>
+        <div class="welcome-bg-layer" aria-hidden="true">
+    <img src="images/welcome-bg.jpg" alt="" class="welcome-bg-img" decoding="async" fetchpriority="high">
+</div>
 
         <div class="launcher-shell">
             <aside class="launcher-sidebar" aria-label="Main Menu">
@@ -247,8 +313,43 @@
             <h2 id="letterTitle">Dear Joujou,</h2>
             <div class="letter-body">
                 <p>
-                    Happy 15th Birthday! May your new year be full of warmth, laughter, sweet memories,
-                    and everything your heart wishes for. Hello Kitty and Kuromi were so happy to celebrate with you today!
+                   الموقع كامل جاي بالإنجليزي، خاطي تو قلت لازم نرجع للعربية خير 🙂
+
+أوّل حاجة، عيييد مييلاااد سعيييد يا أحلى وأغلى وأكيييت وأجمل إنسانة بالنسبة ليا، وغصبًا على الجميع 😃❣️
+
+إن شاء الله عامك الجديد يفوت عليك بالصحة والعافية، ويجعل أيامك كلها فرحة وبهجة، ويبعد عليك كل شر 🌷
+
++ هذا ميساج صغير ليك، حبيته يكون كختامية للعبة البسيطة هاذي...
+
+وش نقول ونخلي ولله 🙂؟ أما خصّك تعرفي بلي الكلام هذا ما راحش يوصّلك مشاعري، وما راحش يوصّلك حتى نصف اللي حاب نوصّله، بصح رايح نقول اللي نقدر عليه...
+
+وليتي بالنسبة ليا جزء، وجزء كبييير من حياتي، حتى إنّه كي تغيبي عني نلقى بلي كاين فراغ وفرررق كبييير...
+
+كنت رافض حاجة اسمها الحب، وما كنتش متخيّل بلي الحب طعمتو حلوة كيما هك، وما كنتش داير في راسي بلي كي تحب شخص رايح تتعلّق بيه للدرجة هاذي...
+
+ليتني في نهار نقدر نوفيك حقّك، ولله لو تقوليلي نموت، نموت على جالك...
+
+شكرًا لأنك كنتي سندي، حتى لو مش ديما، خاطي مقدّر الحاجة هاذي بزاف.. شكرًا على كلامك الحلو ومشاعرك الحلوة اللي تشبهلك.. شكرًا على كل ثانية عطيتِهالي من وقتك، وإن شاء الله ما كنتش ثقيل عليك ولا كريه عليك...
+
+ديما نحس روحي نقلق فيك، وانتي ما عندك حتى دخل في اللي صرا، والحاجة هاذي تكرهني في روحي 💔
+
+أما راني نحاول، ولله راني نحاااول، بصح مع كل محاولة نرجع لنقطة الصفر، ونحس روحي كأني بديت من جديد وما درت والو...
+
+أنا نطلب منك حاجة وحدة برك: اصبري واصبرييي عليااا، مهما درت ومهما خرج مني، سواء غلطة ولا ماشي غلطة... عارفها حاجة صعيبة، وأنا ما نقدرش نديرها، بصح نتمنى منك تقدري تديريها...
+
+نحبككك حب ما يعلم بيه غير ربي، ومستعد نديرلك أي حاجة حابّتها.
+
+I think that's it 🙂
+
+يوووو، الكلمة هاذي توحشتهااا 😭
+
+علابالي بلي بعد الكادو هذا راح تديريلي 100 فوكال و20 فيد وفوطو 🤓
+
+نتمسخررر، الكادو اسمو كادو ومنيش نحوس على أي مقابل...
+
+عندي طلببب بسييييط برك: حابك تعرفي بلي نموت فيككك، وتبقي معايا برك مهما صرا...
+
+And enjoyyy 😃👋🏻
                 </p>
                 <div class="letter-picks" id="letterPicks"></div>
             </div>

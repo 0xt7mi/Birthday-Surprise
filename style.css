@@ -730,79 +730,44 @@ button:disabled {
 }
 
 /* === مفاجأة الطاولة والكيكة === */
-.cake-surprise-stage {
-    position: absolute;
-    bottom: 8.5%;
-    left: 56%;
-    transform: translateX(-50%);
-    width: clamp(150px, 18vw, 230px);
-    height: 150px;
-    z-index: 8;
-    pointer-events: none;
-    display: none;
+#cakeSurpriseStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding-bottom: 12px;
 }
 
-.cake-surprise-stage.active {
-    display: block;
+/* حاوية الطاولة أو صورتها المباشرة */
+.surprise-table,
+.surprise-table-img {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 94vw);
+  max-height: 36vh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  /* حركة دخول خفيفة اختيارية للطاولة */
+  transform: translateY(24px);
+  opacity: 0;
+  transition: transform 0.6s ease-out, opacity 0.45s ease;
 }
 
-.surprise-table {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 100%;
-    height: 22px;
-    background: linear-gradient(180deg, #ffd4e8, #f48fba);
-    border: 2.5px solid #d96499;
-    border-radius: 12px;
-    transform: translate(-50%, -420px);
-    opacity: 0;
-    box-shadow: 0 10px 18px rgba(158, 75, 115, 0.22);
+/* إذا كانت <img> داخل .surprise-table فاجعلها تملأ الحاوية */
+.surprise-table > .surprise-table-img {
+  width: 100%;
+  max-height: none;
 }
 
-.surprise-table::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 24px;
-    height: 46px;
-    background: #e879a9;
-    border-radius: 0 0 10px 10px;
+#cakeSurpriseStage.cake-drop .surprise-table,
+#cakeSurpriseStage.cake-drop .surprise-table-img {
+  transform: translateY(0);
+  opacity: 1;
 }
-
-.surprise-cake {
-    position: absolute;
-    bottom: 24px;
-    left: 50%;
-    font-size: clamp(46px, 6vw, 72px);
-    line-height: 1;
-    transform: translate(-50%, -460px) scale(0.85);
-    opacity: 0;
-    filter: drop-shadow(0 8px 12px rgba(158, 75, 115, 0.25));
-}
-
-.cake-surprise-stage.table-drop .surprise-table {
-    animation: tableDropAnim 0.75s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
-}
-
-.cake-surprise-stage.cake-drop .surprise-cake {
-    animation: cakeDropAnim 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
-}
-
-@keyframes tableDropAnim {
-    0% { opacity: 0; transform: translate(-50%, -420px); }
-    70% { opacity: 1; transform: translate(-50%, 6px); }
-    100% { opacity: 1; transform: translate(-50%, 0); }
-}
-
-@keyframes cakeDropAnim {
-    0% { opacity: 0; transform: translate(-50%, -460px) scale(0.85); }
-    72% { opacity: 1; transform: translate(-50%, 6px) scale(1.06); }
-    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
 /* === الخيارات === */
 .choices-container {
     position: absolute;
@@ -2131,4 +2096,576 @@ button:disabled {
 .memory-streak-toast.is-visible {
     opacity: 1;
     transform: translateY(0);
+}
+/* =========================================
+   إصلاح الكيكة والطاولة (تظهر فقط في غرفة كيتي)
+   ========================================= */
+
+/* 1. إخفاء الكيكة والطاولة تماماً خارج غرفة كيتي */
+.world-stage:not(.at-kitty-house) #cakeSurpriseStage,
+.world-stage:not(.at-kitty-house) .surprise-cake,
+.world-stage:not(.at-kitty-house) .surprise-cake-img,
+.world-stage:not(.at-kitty-house) .surprise-table,
+.world-stage:not(.at-kitty-house) .surprise-table-img {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 2. إظهار المسرح فقط داخل غرفة كيتي */
+.world-stage.at-kitty-house #cakeSurpriseStage {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  z-index: 9;
+  padding-bottom: 18px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 3. تنسيق الطاولة تحت الكيكة */
+.world-stage.at-kitty-house .surprise-table,
+.world-stage.at-kitty-house .surprise-table-img {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 90vw);
+  max-height: 32vh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin-inline: auto;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: transform 0.6s ease-out, opacity 0.45s ease;
+}
+
+.world-stage.at-kitty-house .surprise-table > .surprise-table-img {
+  width: 100%;
+  max-height: none;
+}
+
+/* 4. تنسيق الكيكة فوق الطاولة (كاملة غير مقصوصة) */
+.world-stage.at-kitty-house .surprise-cake,
+.world-stage.at-kitty-house .surprise-cake-img {
+  position: relative;
+  z-index: 2;
+  width: min(230px, 50vw);
+  max-height: 34vh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin-inline: auto;
+  margin-bottom: -34px; /* يثبّتها فوق سطح الطاولة */
+  opacity: 0;
+  transform: translateY(-180px);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.world-stage.at-kitty-house .surprise-cake > .surprise-cake-img {
+  width: 100%;
+  max-height: none;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* 5. تفعيل ظهور الطاولة ثم الكيكة داخل الغرفة */
+.world-stage.at-kitty-house #cakeSurpriseStage.table-drop .surprise-table,
+.world-stage.at-kitty-house #cakeSurpriseStage.table-drop .surprise-table-img,
+.world-stage.at-kitty-house #cakeSurpriseStage.cake-drop .surprise-table,
+.world-stage.at-kitty-house #cakeSurpriseStage.cake-drop .surprise-table-img {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+.world-stage.at-kitty-house #cakeSurpriseStage.cake-drop .surprise-cake,
+.world-stage.at-kitty-house #cakeSurpriseStage.cake-drop .surprise-cake-img {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+/* تثبيت الطاولة والكيكة داخل الدائرة الحمراء على السجادة في غرفة كيتي */
+.world-stage.at-kitty-house #cakeSurpriseStage,
+.world-stage.at-kitty-house .cake-surprise-stage.active {
+    position: absolute !important;
+    left: 60% !important;
+    bottom: 13% !important;
+    top: auto !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: clamp(190px, 23vw, 290px) !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding-bottom: 0 !important;
+    overflow: visible !important;
+    z-index: 10 !important;
+    pointer-events: none !important;
+}
+
+/* إخفاء الـ divs الاحتياطية لو كانت فاضية بجانب الصور */
+.world-stage.at-kitty-house .surprise-table,
+.world-stage.at-kitty-house .surprise-cake {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+}
+
+.world-stage.at-kitty-house .surprise-table::after {
+    display: none !important;
+}
+
+/* الطاولة على السجادة */
+.world-stage.at-kitty-house .surprise-table-img {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+    z-index: 1 !important;
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease !important;
+}
+
+/* الكيكة فوق سطح الطاولة مباشرة */
+.world-stage.at-kitty-house .surprise-cake-img {
+    display: block !important;
+    position: relative !important;
+    width: clamp(92px, 11.5vw, 148px) !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    object-fit: contain !important;
+    margin: 0 auto -80px !important;
+    z-index: 2 !important;
+    opacity: 0 !important;
+    transform: translateY(-130px) scale(0.92) !important;
+    transition: transform 0.7s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.4s ease !important;
+}
+
+.world-stage.at-kitty-house #cakeSurpriseStage.cake-drop .surprise-cake-img,
+.world-stage.at-kitty-house.cake-drop .surprise-cake-img {
+    opacity: 1 !important;
+    transform: translateY(0) scale(1) !important;
+}
+
+@media (max-width: 768px) {
+    .world-stage.at-kitty-house #cakeSurpriseStage,
+    .world-stage.at-kitty-house .cake-surprise-stage.active {
+        left: 64% !important;
+        bottom: 16% !important;
+        width: clamp(145px, 38vw, 200px) !important;
+    }
+
+    .world-stage.at-kitty-house .surprise-cake-img {
+        width: clamp(72px, 19vw, 105px) !important;
+        margin-bottom: -24px !important;
+    }
+}
+/* === ترقية الديزاين العام (Kawaii Polish) === */
+
+/* 1. مظهر زجاجي أنعم للقائمة الرئيسية */
+.launcher-sidebar,
+.launcher-panel {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 2.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 18px 40px rgba(216, 112, 160, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* 2. أزرار ثلاثية الأبعاد بلمعان */
+.menu-btn {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 2px solid #f4a4c8;
+    box-shadow: 0 4px 0 #e6b0cb, 0 8px 18px rgba(216, 112, 160, 0.14);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.2s ease;
+}
+
+.menu-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #e6b0cb, 0 12px 22px rgba(216, 112, 160, 0.22);
+}
+
+.menu-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #e6b0cb;
+}
+
+.menu-btn.primary-btn {
+    background: linear-gradient(135deg, #ff99c8 0%, #f062a0 100%);
+    border-color: #ffe3f0;
+    box-shadow: 0 5px 0 #c94782, 0 12px 24px rgba(240, 98, 160, 0.32);
+}
+
+.menu-btn.primary-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+    transform: skewX(-20deg);
+    animation: btnShimmer 3.6s ease-in-out infinite;
+}
+
+@keyframes btnShimmer {
+    0%, 70% { left: -120%; }
+    100% { left: 160%; }
+}
+
+/* 3. لمسة أفخم لبطاقات الألعاب */
+.game-tile {
+    border: 2px solid #f2d9e8;
+    box-shadow: 0 10px 24px rgba(74, 43, 77, 0.08);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.game-tile:hover {
+    transform: translateY(-5px);
+    border-color: #e98bbb;
+    box-shadow: 0 16px 32px rgba(189, 77, 145, 0.18);
+}
+
+/* 4. ترقية شكل بطاقة رسالة عيد الميلاد */
+.letter-card {
+    background: linear-gradient(180deg, #fffdf9 0%, #fff4f9 100%);
+    border: 3px solid #f3a6c8;
+    box-shadow:
+        0 28px 60px rgba(60, 16, 40, 0.35),
+        inset 0 0 0 6px rgba(255, 255, 255, 0.75);
+}
+
+/* 5. نبض لطيف لإشعار الرسالة */
+.mail-notif.show {
+    animation: mailPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes mailPulse {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-3px) scale(1.03); }
+}
+/* === خلفية متحركة للشاشة الأولى === */
+.welcome {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(125deg, #ffd6e8 0%, #fff0f7 32%, #f3dcff 65%, #ffdbe9 100%);
+    background-size: 280% 280%;
+    animation: welcomeBgShift 14s ease-in-out infinite alternate;
+}
+
+.welcome::before,
+.welcome::after {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* فقاعات ضوئية وردية وبنفسجية تتحرك بهدوء */
+.welcome::before {
+    background:
+        radial-gradient(circle at 18% 28%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 24%),
+        radial-gradient(circle at 78% 24%, rgba(244, 143, 186, 0.34) 0%, rgba(244, 143, 186, 0) 28%),
+        radial-gradient(circle at 68% 78%, rgba(196, 155, 245, 0.30) 0%, rgba(196, 155, 245, 0) 30%),
+        radial-gradient(circle at 30% 82%, rgba(255, 195, 224, 0.42) 0%, rgba(255, 195, 224, 0) 26%);
+    animation: welcomeOrbsFloat 18s ease-in-out infinite alternate;
+}
+
+/* شبكة نجوم/نقاط خفيفة جداً تعطي عمق بدون إزعاج */
+.welcome::after {
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.85) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(232, 121, 169, 0.25) 1.5px, transparent 1.5px);
+    background-size: 72px 72px, 110px 110px;
+    background-position: 0 0, 35px 45px;
+    opacity: 0.65;
+    animation: welcomeSparkleDrift 28s linear infinite;
+}
+
+/* إبقاء محتوى الشاشة الأولى فوق الخلفية المتحركة */
+/* احذف قاعدة .welcome > * واستبدلها بهذا */
+.welcome > .launcher-shell {
+    position: relative;
+    z-index: 2;
+}
+
+.welcome .welcome-logo-wrap {
+    position: absolute;
+    z-index: 5;
+}
+
+@keyframes welcomeBgShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 65% 40%; }
+    100% { background-position: 100% 60%; }
+}
+
+@keyframes welcomeOrbsFloat {
+    0% { transform: translate3d(-2%, -2%, 0) scale(1); }
+    50% { transform: translate3d(2.5%, 1.5%, 0) scale(1.04); }
+    100% { transform: translate3d(-1.5%, 3%, 0) scale(1.02); }
+}
+
+@keyframes welcomeSparkleDrift {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-72px, -110px, 0); }
+}
+/* خلفية 4K ثابتة بأقصى حدة ممكنة */
+.welcome {
+    position: relative;
+    overflow: hidden;
+    background: #f8eef8; /* لون احتياطي فقط قبل التحميل */
+}
+
+.welcome-bg-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.welcome-bg-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* طبقة خفيفة جداً تحفظ تباين الشعار والقائمة بدون إطفاء الصورة */
+.welcome-bg-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 250, 253, 0.14), rgba(248, 224, 240, 0.22));
+}
+
+.welcome > .launcher-shell {
+    position: relative;
+    z-index: 2;
+}
+
+.welcome .welcome-logo-wrap {
+    z-index: 5;
+}
+.welcome-logo-wrap {
+    top: 20px;
+    left: 54%; /* إزاحة خفيفة توازن القائمة اليسارية على الشاشات الكبيرة */
+}
+
+.logo-img {
+    width: clamp(290px, 44vw, 540px);
+    max-height: 215px;
+}
+
+@media (max-width: 768px) {
+    .welcome-logo-wrap {
+        top: 14px;
+        left: 50%;
+    }
+
+    .logo-img {
+        width: clamp(230px, 66vw, 340px);
+        max-height: 150px;
+    }
+}
+/* =========================================
+   تحسين مظهر الموقع على الجوال (Mobile Polish)
+   ========================================= */
+@media (max-width: 768px) {
+    html,
+    body {
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* الشاشة الأولى وخلفية 4K */
+    .welcome {
+        min-height: 100dvh;
+        padding: calc(135px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .welcome-bg-img {
+        object-position: center top;
+    }
+
+    .welcome-logo-wrap {
+        top: calc(10px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .logo-img {
+        width: clamp(195px, 62vw, 310px);
+        max-height: 122px;
+    }
+
+    .launcher-shell {
+        width: 100%;
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .launcher-sidebar {
+        padding: 18px 16px;
+        border-radius: 24px;
+        border-left: 2.5px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .launcher-panel.is-open {
+        padding: 28px 16px 18px;
+        border-radius: 22px;
+    }
+
+    .menu-btn {
+        padding: 12px 15px;
+        font-size: 0.95rem;
+    }
+
+    /* شريط الصوت العائم وزر العودة */
+    .floating-audio-bar {
+        top: calc(10px + env(safe-area-inset-top));
+        left: calc(10px + env(safe-area-inset-left));
+        padding: 5px 10px;
+        gap: 6px;
+    }
+
+    .mini-track-label {
+        max-width: 96px;
+        font-size: 0.76rem;
+    }
+
+    .back-menu-btn {
+        top: calc(10px + env(safe-area-inset-top));
+        right: calc(10px + env(safe-area-inset-right));
+        padding: 7px 12px;
+        font-size: 0.8rem;
+    }
+
+    /* الشاشة الثالثة وعالم كيتي */
+    .screen-three {
+        height: 100dvh;
+        min-height: 100dvh;
+    }
+
+    .game-kitty-container {
+        bottom: 11%;
+        left: 26%;
+    }
+
+    .game-kitty-container img {
+        width: clamp(112px, 28vw, 155px);
+    }
+
+    .friend-kitty-container img {
+        width: clamp(102px, 25vw, 140px);
+    }
+
+    .speech-cloud {
+        left: 50%;
+        bottom: calc(11% + 138px);
+        width: min(360px, 92vw);
+        padding: 13px 15px 14px;
+    }
+
+    #dialogueText {
+        font-size: 0.96rem;
+        padding-right: 78px;
+        min-height: 2.8em;
+    }
+
+    /* تثبيت الطاولة والكيكة على الجوال داخل غرفة كيتي */
+    .world-stage.at-kitty-house #cakeSurpriseStage,
+    .world-stage.at-kitty-house .cake-surprise-stage.active {
+        left: 66% !important;
+        bottom: 15% !important;
+        width: clamp(136px, 36vw, 192px) !important;
+    }
+
+    .world-stage.at-kitty-house .surprise-cake-img {
+        width: clamp(68px, 18vw, 98px) !important;
+        margin: 0 auto -16px !important;
+    }
+
+    .choices-container {
+        left: 14px;
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        max-width: none;
+        gap: 8px;
+    }
+
+    .choice-btn {
+        padding: 11px 15px;
+        font-size: 0.92rem;
+    }
+
+    /* إشعار الرسالة ونافذة الرسالة */
+    .mail-notif {
+        left: 14px;
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        justify-content: center;
+    }
+
+    .letter-card {
+        padding: 22px 18px;
+        border-radius: 22px;
+        max-height: 86dvh;
+        overflow-y: auto;
+    }
+
+    /* شاشة الميني قيمز */
+    .welcome > #miniGamesScreen.mini-games-screen:not([hidden]) {
+        padding: calc(64px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+        align-items: start;
+    }
+
+    .blocks-board {
+        gap: 3px;
+        padding: 6px;
+    }
+
+    .blocks-piece-slot {
+        min-height: 76px;
+        padding: 7px;
+    }
+}
+
+@media (max-width: 420px) {
+    .floating-audio-bar .mini-track-label {
+        display: none;
+    }
+
+    .games-grid {
+        grid-template-columns: 1fr;
+    }
 }
