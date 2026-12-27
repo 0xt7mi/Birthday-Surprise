@@ -2669,3 +2669,46 @@ button:disabled {
         grid-template-columns: 1fr;
     }
 }
+@media (max-width: 768px) {
+    /* رفع سحابة الحوار وفصلها بوضوح عن أزرار الخيارات */
+    .speech-cloud {
+        left: 50% !important;
+        bottom: auto !important;
+        top: calc(74px + env(safe-area-inset-top)) !important;
+        width: min(380px, 92vw) !important;
+        max-height: 34dvh;
+        overflow-y: auto;
+        transform: translateX(-50%) translateY(0) !important;
+        z-index: 12;
+    }
+
+    .speech-cloud.kuromi-speaking {
+        left: 50% !important;
+        transform: translateX(-50%) translateY(0) !important;
+    }
+
+    /* إخفاء فقاعات الذيل السفلية إذا كانت تلمس العناصر تحتها على الجوال */
+    .speech-cloud::before,
+    .speech-cloud::after {
+        display: none;
+    }
+
+    /* تثبيت الخيارات في الأسفل بمساحة كافية */
+    .choices-container {
+        left: 14px !important;
+        right: 14px !important;
+        top: auto !important;
+        bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+        max-width: none !important;
+        max-height: 36dvh;
+        overflow-y: auto;
+        gap: 8px;
+        z-index: 13;
+    }
+
+    /* إبعاد الشخصيات قليلاً للأسفل حتى لا تتداخل مع الخيارات */
+    .game-kitty-container,
+    .friend-kitty-container {
+        bottom: 3.5% !important;
+    }
+}
