@@ -46,7 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
         "images/kitty-friend.png",
         "images/kitty-house.jpg",
         "images/birthday-table.png",
-        "images/birthday-cake.png"
+        "images/birthday-cake.png",
+        "images/memory/card-back.webp"
     ];
 
     function preloadAllAssets() {
@@ -559,88 +560,127 @@ document.addEventListener("DOMContentLoaded", () => {
                 streakEl.textContent = streak > 1 ? `Streak: ${streak} 🔥` : `Streak: ${streak}`;
             };
 
-            deck.forEach((item) => {
-                const card = document.createElement("button");
-                card.type = "button";
-                card.className = "memory-card";
-                card.dataset.cardId = item.id;
-                card.setAttribute("aria-label", "Hidden card");
-                card.innerHTML = `
-                    <span class="memory-card-face memory-card-back">
-                        <img src="images/memory/card-back.png" alt="" class="memory-card-back-img" onerror="this.remove(); this.parentElement.textContent='✦';">
-                    </span>
-                    <span class="memory-card-face memory-card-front">
-                        <img src="${item.src}" alt="${item.alt}" class="memory-card-img" draggable="false">
-                    </span>
+            
+
+                           
+deck.forEach((item) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "memory-card";
+    card.dataset.cardId = item.id;
+    card.setAttribute("aria-label", "Hidden card");
+
+    card.innerHTML = `
+        <span class="memory-card-face memory-card-back">
+            <img
+                src="images/memory/card-back.webp"
+                alt=""
+                class="memory-card-back-img"
+                draggable="false"
+                onerror="this.parentElement.textContent='✦';"
+            >
+        </span>
+
+        <span class="memory-card-face memory-card-front">
+            <img src="${item.src}" alt="${item.alt}" class="memory-card-img" draggable="false">
+        </span>
+    `;
+
+    card.addEventListener("click", () => {
+        if (
+            lockBoard ||
+            card.classList.contains("is-flipped") ||
+            card.classList.contains("is-matched")
+        ) return;
+
+        startTimerIfNeeded();
+
+        card.classList.add("is-flipped");
+        card.setAttribute("aria-label", item.alt);
+
+        if (!firstCard) {
+            firstCard = card;
+            return;
+        }
+
+        secondCard = card;
+        moves++;
+        lockBoard = true;
+
+        const isMatch =
+            firstCard.dataset.cardId === secondCard.dataset.cardId;
+
+        if (isMatch) {
+            firstCard.classList.add("is-matched");
+            secondCard.classList.add("is-matched");
+
+            matchedPairs++;
+            streak++;
+
+            if (streak > bestStreak) bestStreak = streak;
+
+            updateStats();
+
+            if (streak >= 2) {
+                showStreakMessage(streak);
+            }
+
+            spawnHearts(streak >= 3 ? 10 : 6);
+
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+
+            if (matchedPairs === pairs.length) {
+                stopTimer();
+
+                const isNewRecord = saveBestForLevel(
+                    currentLevel,
+                    moves,
+                    elapsedSeconds
+                );
+
+                const updatedBest = loadBestMap()[currentLevel];
+
+                if (updatedBest && bestLabel) {
+                    bestLabel.textContent =
+                        `Best: ${updatedBest.moves} moves · ${formatTime(updatedBest.seconds)}`;
+                }
+
+                SFX.letterOpen();
+                spawnHearts(14);
+
+                winCard.hidden = false;
+                winCard.innerHTML = `
+                    <strong>${isNewRecord ? "New Record! 🏆💗" : "Perfect Match! 💗"}</strong>
+                    <p>Level: ${cfg.label} · Moves: ${moves} · Time: ${formatTime(elapsedSeconds)} · Best Streak: x${Math.max(1, bestStreak)}</p>
                 `;
+            }
+        } else {
+            streak = 0;
+            updateStats();
 
-                card.addEventListener("click", () => {
-                    if (lockBoard || card === firstCard || card.classList.contains("is-matched")) return;
+            const first = firstCard;
+            const second = secondCard;
 
-                    startTimerIfNeeded();
-                    SFX.click();
-                    card.classList.add("is-flipped");
+            setTimeout(() => {
+                first.classList.remove("is-flipped");
+                second.classList.remove("is-flipped");
 
-                    if (!firstCard) {
-                        firstCard = card;
-                        return;
-                    }
+                first.setAttribute("aria-label", "Hidden card");
+                second.setAttribute("aria-label", "Hidden card");
 
-                    secondCard = card;
-                    moves++;
-                    lockBoard = true;
+                firstCard = null;
+                secondCard = null;
+                lockBoard = false;
+            }, 650);
+        }
+    });
 
-                    const isMatch = firstCard.dataset.cardId === secondCard.dataset.cardId;
+    grid.appendChild(card);
+});
 
-                    if (isMatch) {
-                        firstCard.classList.add("is-matched");
-                        secondCard.classList.add("is-matched");
-                        matchedPairs++;
-                        streak++;
-                        if (streak > bestStreak) bestStreak = streak;
-                        updateStats();
 
-                        if (streak >= 2) {
-                            showStreakMessage(streak);
-                        }
-
-                        spawnHearts(streak >= 3 ? 10 : 6);
-
-                        firstCard = null;
-                        secondCard = null;
-                        lockBoard = false;
-
-                        if (matchedPairs === pairs.length) {
-                            stopTimer();
-                            const isNewRecord = saveBestForLevel(currentLevel, moves, elapsedSeconds);
-                            const updatedBest = loadBestMap()[currentLevel];
-                            if (updatedBest && bestLabel) {
-                                bestLabel.textContent = `Best: ${updatedBest.moves} moves · ${formatTime(updatedBest.seconds)}`;
-                            }
-
-                            SFX.letterOpen();
-                            spawnHearts(14);
-                            winCard.hidden = false;
-                            winCard.innerHTML = `
-                                <strong>${isNewRecord ? "New Record! 🏆💗" : "Perfect Match! 💗"}</strong>
-                                <p>Level: ${cfg.label} · Moves: ${moves} · Time: ${formatTime(elapsedSeconds)} · Best Streak: x${Math.max(1, bestStreak)}</p>
-                            `;
-                        }
-                    } else {
-                        streak = 0;
-                        updateStats();
-                        setTimeout(() => {
-                            firstCard.classList.remove("is-flipped");
-                            secondCard.classList.remove("is-flipped");
-                            firstCard = null;
-                            secondCard = null;
-                            lockBoard = false;
-                        }, 650);
-                    }
-                });
-
-                grid.appendChild(card);
-            });
 
             host.querySelectorAll(".memory-level-btn").forEach((btn) => {
                 btn.addEventListener("click", () => {
@@ -1405,7 +1445,53 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         };
 
+        const showTutorial = () => {
+    host.innerHTML = `
+        <div class="gift-machine-card wyr-card">
+            <button type="button" class="mini-game-back-btn" id="wyrTutorialBackBtn">
+                ← Back to games
+            </button>
+
+            <div class="gift-machine-heading">
+                <span>🤔 قبل ما نبدأ!</span>
+                <small>لو خيروك 💗</small>
+            </div>
+
+            <div dir="rtl">
+                <p class="wyr-question">
+                    اللعبة سهلة! جاوبي على الأسئلة واختاري الإجابة اللي تمثّلك أكثر 🎀
+                </p>
+
+                <p>1️⃣ في كل سؤال اختاري إجابة واحدة من الخيارين.</p>
+                <p>2️⃣ تقدري تتخطي السؤال إذا ما حبيتي تجاوبين.</p>
+                <p>3️⃣ بعد ما تكمّلين الأسئلة، بتظهر لك إجاباتك.</p>
+
+                <p>
+                    💗 **مهم جداً:** في النهاية اضغطي زر
+                    <strong>Share 📤</strong> وشاركي إجاباتك!
+                </p>
+
+                <p>إذا ما ظهرت قائمة المشاركة، راح تننسخ إجاباتك وتقدري تلصقيها وترسليها.</p>
+            </div>
+
+            <button type="button" class="gift-action-btn" id="wyrStartBtn">
+                يلا نبدأ! 💗
+            </button>
+        </div>
+    `;
+
+    host.querySelector("#wyrStartBtn")?.addEventListener("click", () => {
+        SFX.click();
         render();
+    });
+
+    host.querySelector("#wyrTutorialBackBtn")?.addEventListener("click", () => {
+        SFX.click();
+        if (onBack) onBack();
+    });
+};
+
+showTutorial();
     }
     if (playGiftMachineBtn) {
         playGiftMachineBtn.addEventListener("click", () => {

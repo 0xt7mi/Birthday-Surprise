@@ -2712,3 +2712,497 @@ button:disabled {
         bottom: 3.5% !important;
     }
 }
+
+/* =========================================================
+   MOBILE FIX PACK — إضافات توافق الجوال
+   لا تحذف أو تستبدل التنسيقات السابقة؛ هذه القواعد تضبطها
+   على الشاشات الصغيرة والقصيرة فقط.
+   ========================================================= */
+@media (max-width: 768px) {
+    html, body {
+        width: 100%;
+        min-height: 100%;
+        overflow-x: clip;
+        overscroll-behavior-x: none;
+    }
+
+    .welcome {
+        min-height: 100svh;
+        min-height: 100dvh;
+        height: auto;
+        overflow: visible;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+
+    /* إبقاء شاشة اللعب ضمن مساحة الهاتف الفعلية */
+    .screen-three {
+        width: 100%;
+        height: 100svh;
+        height: 100dvh;
+        min-height: 100svh;
+        min-height: 100dvh;
+        overflow: hidden;
+    }
+
+    .screen-three .world-stage {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* منطقة الحوار مستقلة عن زر التخطي */
+    .screen-three .speech-cloud {
+        top: calc(68px + env(safe-area-inset-top)) !important;
+        left: 50% !important;
+        width: min(440px, calc(100vw - 24px)) !important;
+        max-height: 27dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 12px 14px;
+        z-index: 14;
+    }
+
+    .screen-three #dialogueText {
+        padding-right: 0;
+        font-size: clamp(.88rem, 3.5vw, 1rem);
+        line-height: 1.45;
+        min-height: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* الشخصيات تبقى في المساحة الوسطى ولا تختفي خلف أزرار الإجابة */
+    .screen-three .game-kitty-container,
+    .screen-three .friend-kitty-container {
+        bottom: calc(30% + env(safe-area-inset-bottom)) !important;
+        max-width: 36vw;
+    }
+
+    .screen-three .game-kitty-container img,
+    .screen-three .friend-kitty-container img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .screen-three .choices-container {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+        width: auto;
+        max-width: none !important;
+        max-height: 29dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 2px;
+        gap: 7px;
+        z-index: 16;
+    }
+
+    .screen-three .choice-btn {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        font-size: .88rem;
+        overflow-wrap: anywhere;
+    }
+
+    /* تمرير مريح لنافذة الرسالة */
+    .letter-overlay {
+        align-items: center;
+        overflow-y: auto;
+        padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    }
+
+    .letter-card {
+        width: 100%;
+        max-width: 540px;
+        max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 22px 16px;
+    }
+
+    /* تقليل انضغاط لوحة Blocks Puzzle ومنع سحب الصفحة أثناء تحريك القطع */
+    .blocks-board,
+    .blocks-tray,
+    .blocks-piece-slot {
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .blocks-board {
+        width: min(100%, 430px);
+    }
+
+    .blocks-piece-slot {
+        min-width: 0;
+        min-height: 68px;
+        padding: 6px;
+    }
+
+    .mini-games-screen {
+        min-height: 100dvh;
+        align-items: start;
+        -webkit-overflow-scrolling: touch;
+        padding-top: calc(72px + env(safe-area-inset-top));
+        padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    }
+
+    .mini-games-screen-inner,
+    .mini-games-screen-content,
+    .mini-games-screen .mini-game-host {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* هواتف صغيرة أو قصيرة الارتفاع */
+@media (max-width: 420px), (max-height: 680px) and (max-width: 768px) {
+    .screen-three .speech-cloud {
+        top: calc(60px + env(safe-area-inset-top)) !important;
+        max-height: 24dvh;
+        padding: 10px 12px;
+    }
+
+    .screen-three .game-kitty-container,
+    .screen-three .friend-kitty-container {
+        bottom: calc(28% + env(safe-area-inset-bottom)) !important;
+    }
+
+    .screen-three .choices-container {
+        max-height: 27dvh;
+        gap: 5px;
+    }
+
+    .screen-three .choice-btn {
+        min-height: 38px;
+        padding: 8px 10px;
+        font-size: .83rem;
+    }
+
+    .letter-card {
+        padding: 18px 13px;
+    }
+}
+
+/* === Memory Match: mobile layout and card-flip fixes === */
+.memory-game-card {
+    box-sizing: border-box;
+    width: min(100%, 560px);
+}
+.memory-game-card *,
+.memory-game-card *::before,
+.memory-game-card *::after {
+    box-sizing: border-box;
+}
+.memory-grid {
+    width: 100%;
+    align-items: stretch;
+}
+.memory-card {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    -webkit-transform-style: preserve-3d;
+    transform-style: preserve-3d;
+}
+.memory-card-face {
+    overflow: hidden;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+.memory-card-img,
+.memory-card-back-img {
+    display: block;
+    max-width: 82%;
+    max-height: 82%;
+    object-fit: contain;
+}
+.memory-card-front {
+    -webkit-transform: rotateY(180deg);
+    transform: rotateY(180deg);
+}
+.memory-card.is-flipped,
+.memory-card.is-matched {
+    -webkit-transform: rotateY(180deg);
+    transform: rotateY(180deg);
+}
+
+@media (max-width: 600px) {
+    .memory-game-card {
+        max-width: 100%;
+        padding: 14px 10px 16px;
+        border-radius: 18px;
+    }
+    .memory-game-card .gift-machine-heading {
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        font-size: clamp(1rem, 4.5vw, 1.25rem);
+    }
+    .memory-game-card .gift-machine-heading small {
+        width: 100%;
+        text-align: center;
+        font-size: .72rem;
+    }
+    .memory-level-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+    .memory-level-btn {
+        min-width: 0;
+        padding: 8px 3px;
+        font-size: clamp(.68rem, 2.8vw, .78rem);
+        line-height: 1.2;
+        white-space: normal;
+    }
+    .memory-meta-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        text-align: center;
+        font-size: clamp(.65rem, 2.7vw, .78rem);
+        line-height: 1.35;
+    }
+    .memory-grid {
+        gap: clamp(5px, 1.8vw, 8px);
+        margin: 10px 0 12px;
+    }
+    .memory-card {
+        border-width: 1.5px;
+        border-radius: clamp(8px, 2.5vw, 12px);
+        box-shadow: 0 3px 8px rgba(173, 86, 128, .12);
+    }
+    .memory-card-img,
+    .memory-card-back-img {
+        width: 84%;
+        height: 84%;
+    }
+    .memory-game-card .gift-machine-hint {
+        font-size: .78rem;
+        text-align: center;
+        line-height: 1.4;
+    }
+}
+
+@media (max-width: 360px) {
+    .memory-game-card { padding-left: 7px; padding-right: 7px; }
+    .memory-grid { gap: 4px; }
+    .memory-card { border-radius: 7px; }
+    .memory-meta-row { font-size: .62rem; }
+}
+.memory-card-back-img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    display: block;
+}
+/* Fix Memory Match first tap on mobile */
+.memory-grid {
+    perspective: 1200px;
+    -webkit-perspective: 1200px;
+}
+
+.memory-card {
+    position: relative;
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.memory-card.is-flipped,
+.memory-card.is-matched {
+    transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
+}
+
+.memory-card-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+.memory-card.is-flipped .memory-card-back,
+.memory-card.is-matched .memory-card-back {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.memory-card.is-flipped .memory-card-front,
+.memory-card.is-matched .memory-card-front {
+    transform: none !important;
+    -webkit-transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 3 !important;
+}
+
+/* === Memory Match: visual polish (keeps the existing flip behavior) === */
+.memory-game-card {
+    overflow: hidden;
+    border: 1.5px solid rgba(235, 158, 196, .85);
+    background: linear-gradient(145deg, #fffaff 0%, #fff0f7 58%, #f8edff 100%);
+    box-shadow: 0 14px 34px rgba(173, 86, 128, .13);
+}
+
+.memory-grid {
+    gap: clamp(7px, 1.6vw, 11px);
+    padding: 3px;
+}
+
+.memory-card {
+    overflow: hidden;
+    isolation: isolate;
+    border: 1.5px solid #e9a4c5;
+    border-radius: clamp(10px, 1.4vw, 15px);
+    background: linear-gradient(145deg, #ffe8f3 0%, #f2e5ff 100%);
+    box-shadow: 0 4px 11px rgba(173, 86, 128, .12);
+}
+
+.memory-card-face {
+    border-radius: inherit;
+    overflow: hidden;
+}
+
+.memory-card-back {
+    background: linear-gradient(145deg, #fff0f7, #f4eaff);
+}
+
+.memory-card-front {
+    background: #fffafd;
+}
+
+.memory-card-img {
+    width: 82% !important;
+    height: 82% !important;
+    max-width: 82% !important;
+    max-height: 82% !important;
+    object-fit: contain !important;
+}
+
+/* Keep the card-back artwork fully visible instead of stretching/cropping it. */
+.memory-card-back-img {
+    width: 86% !important;
+    height: 86% !important;
+    max-width: 86% !important;
+    max-height: 86% !important;
+    object-fit: contain !important;
+    border-radius: 9px;
+}
+
+.memory-card:hover:not(:disabled):not(.is-matched) {
+    border-color: #d96c9f;
+    box-shadow: 0 7px 16px rgba(196, 91, 143, .2);
+}
+
+.memory-card.is-matched {
+    border-color: #d95b96;
+    box-shadow: 0 0 0 2px rgba(217, 91, 150, .16), 0 5px 13px rgba(173, 86, 128, .13);
+}
+
+@media (max-width: 600px) {
+    .memory-grid {
+        gap: clamp(5px, 1.7vw, 8px);
+        padding: 2px;
+    }
+    .memory-card {
+        border-radius: clamp(8px, 2.4vw, 12px);
+    }
+    .memory-card-img {
+        width: 82% !important;
+        height: 82% !important;
+    }
+    .memory-card-back-img {
+        width: 86% !important;
+        height: 86% !important;
+    }
+}
+
+
+/* Would You Rather: pre-game tutorial */
+.wyr-tutorial-card {
+    text-align: center;
+}
+.wyr-tutorial-content {
+    display: grid;
+    gap: 12px;
+    margin: 18px 0;
+    text-align: right;
+}
+.wyr-tutorial-intro {
+    margin: 0 0 3px;
+    color: #874c70;
+    font-weight: 700;
+    line-height: 1.8;
+}
+.wyr-tutorial-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 13px;
+    border: 1px solid rgba(224, 151, 190, .55);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fff8fc, #f8f0ff);
+}
+.wyr-tutorial-step > span {
+    display: grid;
+    flex: 0 0 27px;
+    width: 27px;
+    height: 27px;
+    place-items: center;
+    border-radius: 50%;
+    background: #f4c5dc;
+    color: #75405e;
+    font-weight: 800;
+}
+.wyr-tutorial-step p,
+.wyr-tutorial-note {
+    margin: 0;
+    color: #68465b;
+    line-height: 1.75;
+}
+.wyr-tutorial-share {
+    border-color: rgba(213, 119, 166, .8);
+    background: linear-gradient(135deg, #fff0f7, #f4eaff);
+}
+.wyr-tutorial-note {
+    font-size: .9em;
+    opacity: .9;
+}
+.wyr-start-btn {
+    width: 100%;
+    margin-top: 4px;
+}
+@media (max-width: 600px) {
+    .wyr-tutorial-content { gap: 9px; margin: 14px 0; }
+    .wyr-tutorial-step { padding: 10px; gap: 9px; }
+}
+/* Arabic Font - Tajawal 🎀 */
+[dir="rtl"],
+[dir="rtl"] *,
+[lang="ar"],
+[lang="ar"] * {
+    font-family: "Tajawal", sans-serif !important;
+}
+/* Arabic font inside Surprise Machine */
+.gift-machine-card [dir="rtl"],
+.gift-machine-card [dir="rtl"] *,
+.gift-machine-card [lang="ar"],
+.gift-machine-card [lang="ar"] * {
+    font-family: "Tajawal", sans-serif !important;
+}
+
+/* Arabic text inside Surprise Machine */
+.gift-machine-hint,
+.gift-machine-card .gift-message-card p {
+    font-family: "Tajawal", sans-serif !important;
+}
